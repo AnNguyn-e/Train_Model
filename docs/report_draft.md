@@ -39,9 +39,23 @@ Toàn bộ dữ liệu sử dụng trong đề tài đều có nguồn gốc h�
 | :--- | :--- | :--- | :--- |
 | **HAM10000** (`kmader/skin-cancer-mnist-ham10000`) | Tập dữ liệu gốc (7 lớp, 10,015 ảnh) | CC-BY-NC-4.0 | Có sẵn `lesion_id`, `age`, `sex`, `localization` |
 | **ISIC Archive REST API v2** (`api.isic-archive.com`) | Thu thập tự động bằng Python (`ISICAPICrawler`) | CC-0 / CC-BY | Bổ sung lớp mới `scc` và lớp hiếm (`df`, `vasc`, `akiec`, `bcc`, `mel`), lọc `image_type="dermoscopic"` |
-| **ISIC 2019** (`andrewmvd/isic-2019`) | Bổ sung phần không trùng lặp | CC-BY-NC | Mở rộng quy mô tổng lên ~25,000–30,000 ảnh |
+| **ISIC 2019** (`andrewmvd/isic-2019`) | Bổ sung phần không trùng lặp (`14,313` ảnh) | CC-BY-NC | Mở rộng quy mô tổng lên `29,016` ảnh sạch cùng miền soi da |
 
-*(Chèn bảng số liệu thực tế từ `stage1_data_summary.csv` và hình `eda_class_before_after.png` sau khi Kaggle chạy xong.)*
+#### Bảng 2.1. Thống kê số lượng ảnh theo từng nguồn trước và sau khi mở rộng dữ liệu (đã khử 255 ảnh trùng lặp pHash)
+
+| Lớp | HAM10000 gốc | ISIC 2019 thêm | ISIC API v2 thêm | **Tổng sau làm giàu** | Train (70.2%) | Val (14.9%) | Test (14.9%) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `akiec` | 327 | 342 | 992 | **1,661** *(×5.1)* | 1,185 | 247 | 229 |
+| `bcc` | 514 | 2,793 | 991 | **4,298** *(×8.4)* | 3,028 | 612 | 658 |
+| `bkl` | 1,098 | 1,509 | 0 | **2,607** | 1,881 | 378 | 348 |
+| `df` | 115 | 0 | 557 | **672** *(×5.8)* | 485 | 92 | 95 |
+| `mel` | 1,111 | 3,221 | 834 | **5,166** *(×4.6)* | 3,591 | 804 | 771 |
+| `nv` | 6,689 | 6,144 | 0 | **12,833** | 8,933 | 1,940 | 1,960 |
+| `scc` *(lớp mới)* | 0 | 0 | 1,196 | **1,196** | 850 | 167 | 179 |
+| `vasc` | 142 | 111 | 330 | **583** *(×4.1)* | 413 | 76 | 94 |
+| **Tổng** | **10,015** | **14,313** | **4,943** | **29,016** | **20,366** | **4,316** | **4,334** |
+
+![So sánh phân bố 8 lớp trước và sau mở rộng](../outputs/figures/eda_class_before_after.png)
 
 ### 2.2. Kiểm soát chất lượng & Khử trùng lặp
 - Tự động loại trừ toàn bộ `image_id` và `attribution` của HAM10000 khi gọi ISIC API v2.
@@ -53,7 +67,8 @@ Toàn bộ dữ liệu sử dụng trong đề tài đều có nguồn gốc h�
 - Chạy hàm `verify_no_leakage()` xác nhận **0 trùng lặp `lesion_id`** và **0 trùng lặp `image_id`** giữa 3 tập.
 - **Chỉ áp dụng Data Augmentation trên tập Train** (`HorizontalFlip`, `VerticalFlip`, `RandomRotate90`, `Affine`, `RandomBrightnessContrast`, `HueSaturationValue`, `CoarseDropout`). Tập Validation và Test chỉ áp dụng `Resize(224, 224)` và `Normalize`.
 
-*(Chèn hình `eda_split_70_15_15.png` và `augmentation_train_samples.png`.)*
+![Phân bố chia tập 70/15/15 chống Data Leakage](../outputs/figures/eda_split_70_15_15.png)
+![Minh họa mẫu Data Augmentation chỉ áp dụng trên tập Train](../outputs/figures/augmentation_train_samples.png)
 
 ### 2.4. Custom dữ liệu: Biến ngoại sinh, Đặc trưng ABCD, Encode & Giảm chiều
 1. **Biến ngoại sinh y khoa (`src/data/feature_engineering.py`):**
@@ -70,14 +85,20 @@ Toàn bộ dữ liệu sử dụng trong đề tài đều có nguồn gốc h�
 4. **Giảm chiều dữ liệu & Trực quan hóa:**
    - **PCA** (Scree Plot tỷ lệ phương sai tích lũy + chiếu 2D), **t-SNE 2D**, và **UMAP 2D** tô màu theo 8 lớp bệnh và theo nguồn ảnh để kiểm tra mức độ chồng lấn lớp và Domain Shift.
 
-*(Chèn hình `eda_age_by_class.png`, `eda_localization_heatmap.png`, `eda_uv_exposure_by_class.png`, `dimred_pca_analysis.png`, `dimred_tsne_2d.png`, `dimred_umap_2d.png`.)*
+![Phân bố độ tuổi theo 8 lớp bệnh](../outputs/figures/eda_age_by_class.png)
+![Heatmap vị trí tổn thương trên cơ thể theo từng lớp bệnh](../outputs/figures/eda_localization_heatmap.png)
+![Phân bố biến ngoại sinh mức phơi nhiễm UV theo lớp bệnh](../outputs/figures/eda_uv_exposure_by_class.png)
+![Phân tích PCA Scree Plot và chiếu 2D](../outputs/figures/dimred_pca_analysis.png)
+![Giảm chiều t-SNE 2D theo lớp bệnh và nguồn dữ liệu](../outputs/figures/dimred_tsne_2d.png)
+![Giảm chiều UMAP 2D theo lớp bệnh và nguồn dữ liệu](../outputs/figures/dimred_umap_2d.png)
 
 ### 2.5. Tiền xử lý ảnh chuyên biệt cho da liễu
 1. **Border Crop:** Tự động cắt bỏ viền đen tròn của kính soi da.
 2. **Shades of Gray Color Constancy:** Chuẩn hóa ánh sáng bằng chuẩn Minkowski ($p=6$) giúp đồng nhất tông màu da giữa HAM10000, ISIC 2019 và ISIC API.
 3. **DullRazor Hair Removal (tùy chọn):** Dùng Morphological Black-Hat phát hiện sợi lông tối màu kết hợp Telea Inpainting.
+4. **Pre-cache `256×256` 1 lần duy nhất (`precache_preprocessed_images`):** Áp dụng `Border Crop + Shades of Gray + Resize(256×256)` song song đa luồng trước khi huấn luyện, giúp loại bỏ cổ chai CPU đọc ảnh 4K lặp lại mỗi epoch và tăng tốc huấn luyện trên Kaggle GPU gấp **~25–30 lần** (từ ~28 phút/epoch xuống còn ~55 giây/epoch).
 
-*(Chèn hình `preprocess_before_after_comparison.png`.)*
+![So sánh tiền xử lý ảnh da liễu trước và sau](../outputs/figures/preprocess_before_after_comparison.png)
 
 ---
 
@@ -99,14 +120,14 @@ flowchart LR
 - **Multi-stage CBAM (Channel + Spatial Attention):** Chèn sau `layer2`, `layer3`, `layer4` của `ResNet-34` (và sau `denseblock4` của `DenseNet-121`) giúp lọc nhiễu nền (lông, thước đo, viền đen) và tăng trọng số cho vùng tổn thương.
 - **Coordinate Attention (cho `EfficientNet-B0`):** Tách gộp theo 2 trục không gian H và W, giữ chính xác tọa độ 2D của tổn thương với số tham số rất nhỏ.
 - **Dual Pooling (`AdaptiveAvgPool2d` ‖ `AdaptiveMaxPool2d`):** Mở rộng vector đặc trưng từ $C \rightarrow 2C$, kết hợp thông tin phân bố màu nền tổng thể (Avg) và đốm sắc tố dị thường cục bộ (Max).
-- **Custom Classifier Head:** Thay lớp `Linear` đơn bằng 2 tầng có `BatchNorm1d`, `Dropout(0.4 / 0.3)` và hàm kích hoạt mượt `SiLU`.
+- **Custom Classifier Head:** Thay lớp `Linear` đơn bằng 2 tầng có `BatchNorm1d`, `Dropout(0.25 / 0.20)` và hàm kích hoạt mượt `SiLU`.
 
 ### 3.3. Hàm mất mát xử lý mất cân bằng lớp (Class-Weighted Focal Loss)
-Thay vì Cross-Entropy thông thường dễ bị lớp `nv` chi phối, các mô hình custom sử dụng **Multi-Class Focal Loss** kết hợp trọng số lớp theo **Effective Number of Samples** ($\beta = 0.999$):
+Thay vì Cross-Entropy thông thường dễ bị lớp `nv` chi phối, các mô hình custom sử dụng **Multi-Class Focal Loss** kết hợp trọng số lớp theo **Effective Number of Samples** ($\beta = 0.99$):
 
 $$\alpha_c \propto \frac{1 - \beta}{1 - \beta^{n_c}}, \qquad \mathcal{L}_{\text{Focal}}(p_t) = -\alpha_t (1 - p_t)^{\gamma} \log(p_t)$$
 
-với $\gamma = 2.0$ và `label_smoothing = 0.05`. Trọng số $\alpha_c$ được tính **duy nhất từ tập Train**.
+với $\gamma = 1.5$ và `label_smoothing = 0.05`. Trọng số $\alpha_c$ được tính **duy nhất từ tập Train**.
 
 ### 3.4. Chiến lược huấn luyện công bằng (100% Train From Scratch)
 - **Khởi tạo từ đầu (`pretrained=False`):** Toàn bộ 4 mô hình không sử dụng trọng số ImageNet pretrained; toàn bộ trọng số được khởi tạo ngẫu nhiên chuẩn Kaiming/He và học trực tiếp từ tập ảnh da liễu mở rộng (`29,016` ảnh).
@@ -116,8 +137,6 @@ với $\gamma = 2.0$ và `label_smoothing = 0.05`. Trọng số $\alpha_c$ đư�
 ---
 
 ## CHƯƠNG 4: KẾT QUẢ THỰC NGHIỆM VÀ ĐÁNH GIÁ CHUYÊN SÂU
-
-*(Điền bảng kết quả thật từ `outputs/logs/model_comparison.csv` sau khi Kaggle chạy xong)*
 
 ### 4.1. Bảng so sánh công bằng 4 mô hình trên tập Test độc lập
 
@@ -133,14 +152,33 @@ với $\gamma = 2.0$ và `label_smoothing = 0.05`. Trọng số $\alpha_c$ đư�
 - **Hiệu quả của mô hình nhẹ `EfficientNet-B0 + Coordinate Attention`:** Chỉ có **5.16M tham số** (nhẹ hơn Baseline **4.1 lần**, trọng số 20 MB) nhưng vẫn vượt hẳn `ResNet-34 Baseline` trên mọi chỉ số chính (**Val Macro F1 cao nhất `0.6273`**, Test Macro F1 `0.5907`, Test Acc `67.98%`, Recall `bcc` đạt **`72.77%`**), lý tưởng cho triển khai ứng dụng thực tế.
 - **So sánh trực tiếp 1-đối-1 trên cùng backbone (`ResNet-34` vs `ResNet-34 + CBAM + DualPool`):** Việc thêm CBAM + Dual Pooling + Focal Loss nâng **Test Macro AUC từ `0.9024 → 0.9144` (`+1.20%`)** và đạt **Recall Melanoma (`mel`) cao nhất trong cả 4 mô hình (`0.4987`, `+2.57%`)** — có ý nghĩa sống còn trong sàng lọc ung thư hắc tố.
 
-### 4.2. Phân tích Learning Curves, Confusion Matrix & ROC-AUC
-*(Chèn `eval_learning_curves.png`, `cm_<best_model>.png`, `roc_<best_model>.png` và bảng `report_<best_model>.csv`.)*
+![Biểu đồ cột so sánh Mô hình Gốc vs Các Mô hình Biến đổi](../outputs/figures/eval/model_before_after_bar_comparison.png)
+
+### 4.2. Phân tích Learning Curves, Confusion Matrix, ROC-AUC & Báo cáo chi tiết từng lớp
+
+#### Bảng 4.2. Báo cáo chỉ số y khoa từng lớp trên tập Test — `DermDense-CBAM-Dual` (Mô hình tốt nhất)
+
+| Lớp | Tên đầy đủ | Nguy cơ cao | Support | Precision | Recall (Sensitivity) | Specificity | F1-Score | AUC (OvR) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `akiec` | Actinic Keratoses / Bowen's Disease | Có | 222 | 0.4202 | 0.3559 | 0.9733 | 0.3854 | 0.9062 |
+| `bcc` | Basal Cell Carcinoma | Có | 639 | 0.6732 | 0.6964 | 0.9411 | 0.6846 | 0.9446 |
+| `bkl` | Benign Keratosis-like Lesions | Không | 376 | 0.4848 | 0.4681 | 0.9524 | 0.4763 | 0.8669 |
+| `df` | Dermatofibroma | Không | 103 | 0.6854 | 0.5922 | 0.9933 | 0.6354 | 0.9603 |
+| `mel` | Melanoma | **Có** | 742 | 0.5963 | 0.4838 | 0.9318 | 0.5342 | 0.8649 |
+| `nv` | Melanocytic Nevi | Không | 1,949 | 0.7923 | 0.8789 | 0.8093 | 0.8334 | 0.9229 |
+| `scc` | Squamous Cell Carcinoma *(mở rộng)* | **Có** | 191 | 0.4688 | 0.3927 | 0.9793 | 0.4274 | 0.9165 |
+| `vasc` | Vascular Lesions | Không | 82 | **0.8608** | **0.8293** | **0.9974** | **0.8447** | **0.9823** |
+
+![Learning Curves so sánh 4 mô hình qua 65 epochs](../outputs/figures/eval/eval_learning_curves.png)
+![Confusion Matrix chuẩn hóa của DermDense-CBAM-Dual](../outputs/figures/eval/cm_dermdense_cbam_dual.png)
+![Đường cong ROC-AUC 8 lớp (One-vs-Rest) của DermDense-CBAM-Dual](../outputs/figures/eval/roc_dermdense_cbam_dual.png)
 
 ### 4.3. Phân tích lỗi (Error Analysis) & Không gian đặc trưng sau huấn luyện
-*(Chèn `error_analysis_<best_model>.png` và `umap_post_train_<best_model>.png` để so sánh độ tách cụm Trước vs Sau khi train.)*
+![Phân tích lỗi — Top ca dự đoán nhầm tự tin nhất](../outputs/figures/eval/error_analysis_dermdense_cbam_dual.png)
+![Bản đồ UMAP 2D không gian đặc trưng sau huấn luyện](../outputs/figures/eval/umap_post_train_dermdense_cbam_dual.png)
 
 ### 4.4. Giải thích mô hình bằng bản đồ nhiệt Grad-CAM
-*(Chèn `gradcam_baseline_vs_custom.png` so sánh song song `[Ảnh gốc | ResNet-34 Baseline | Custom Model]` chứng minh cơ chế Attention tập trung vào đúng vùng tổn thương da.)*
+![So sánh Grad-CAM song song: Ảnh gốc | ResNet-34 Baseline | DermDense-CBAM-Dual](../outputs/figures/eval/gradcam_baseline_vs_custom.png)
 
 ---
 

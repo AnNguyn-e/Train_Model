@@ -1,0 +1,19 @@
+{
+  "exp_name": "exp02_resnet34_cbam_dual_focal",
+  "model_name": "resnet34_cbam",
+  "loss_name": "focal",
+  "epochs": 65,
+  "warmup_epochs": 0,
+  "lr_head": 0.001,
+  "lr_backbone": 0.001,
+  "lr_warmup": 0.001,
+  "weight_decay": 0.0001,
+  "early_stopping_patience": 15,
+  "seed": 42,
+  "use_amp": true,
+  "total_params": 21594734,
+  "trainable_params": 21594734,
+  "best_epoch": 46,
+  "best_val_macro_f1": 0.6070473629365052,
+  "train_time_min": 58.99
+}

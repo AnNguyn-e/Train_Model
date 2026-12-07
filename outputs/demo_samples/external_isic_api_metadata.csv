@@ -1,0 +1,4 @@
+image_id,lesion_id,dx,age,sex,localization,data_source,license,attribution,image_path
+ISIC_0000002,ISIC_API_ISIC_0000002,mel,60,female,upper extremity,isic_api_v2,CC-0,Anonymous,outputs\demo_samples\images\ISIC_0000002.jpg
+ISIC_0001115,ISIC_API_ISIC_0001115,vasc,85,unknown,unknown,isic_api_v2,CC-0,Anonymous,outputs\demo_samples\images\ISIC_0001115.jpg
+ISIC_0012279,ISIC_API_ISIC_0012279,scc,50,male,unknown,isic_api_v2,CC-0,Anonymous,outputs\demo_samples\images\ISIC_0012279.jpg

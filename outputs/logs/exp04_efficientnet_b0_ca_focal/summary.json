@@ -1,0 +1,19 @@
+{
+  "exp_name": "exp04_efficientnet_b0_ca_focal",
+  "model_name": "efficientnet_b0_ca",
+  "loss_name": "focal",
+  "epochs": 65,
+  "warmup_epochs": 0,
+  "lr_head": 0.001,
+  "lr_backbone": 0.001,
+  "lr_warmup": 0.001,
+  "weight_decay": 0.0001,
+  "early_stopping_patience": 15,
+  "seed": 42,
+  "use_amp": true,
+  "total_params": 5155796,
+  "trainable_params": 5155796,
+  "best_epoch": 54,
+  "best_val_macro_f1": 0.6272926614476815,
+  "train_time_min": 67.98
+}

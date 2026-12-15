@@ -100,18 +100,19 @@ Cả 4 mô hình được huấn luyện **hoàn toàn từ đầu (`pretrained=
 - **`dermdense_cbam_dual` (Mô hình đề xuất chủ lực):** `DenseNet-121` + **CBAM** + **Dual Pooling** + **Custom Head** + **Focal Loss**.
 - **`efficientnet_b0_ca` (Mô hình nhẹ cho Demo):** `EfficientNet-B0` + **Coordinate Attention** + **Dual Pooling** + **Custom Head** + **Focal Loss**.
 
-### Kết quả Thực nghiệm Chính (Version 10 — 100% Train From Scratch, 65 Epochs, P100)
+### Kết quả Thực nghiệm Chính (Version 11 — 100% Train From Scratch, 90 Epochs, EMA + MixUp/CutMix + 4-view TTA)
 
-| Mô hình | Params | Best Epoch | Val Macro F1 | Test Acc | Test Macro Recall | Test Macro F1 | Test Macro AUC | Recall `mel` | Recall `bcc` | Recall `scc` |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `resnet34_baseline` *(Gốc, CE)* | 21.29M | 50 | 0.6156 | 0.6687 | 0.5575 | 0.5759 | 0.9024 | 0.4730 | 0.6557 | 0.3194 |
-| `resnet34_cbam` *(Custom ResNet)* | 21.59M | 46 | 0.6070 | 0.6701 | 0.5504 | 0.5702 | 0.9144 | **0.4987** | 0.6495 | 0.3194 |
-| **`dermdense_cbam_dual`** *(Đề xuất)* | **8.14M** | 52 | 0.6255 | **0.6914** | **0.5872** | **0.6027** | **0.9206** | 0.4838 | 0.6964 | **0.3927** |
-| **`efficientnet_b0_ca`** *(Nhẹ 20MB)* | **5.16M** | 54 | **0.6273** | 0.6798 | 0.5762 | 0.5907 | 0.9108 | 0.4596 | **0.7277** | 0.3194 |
+| Mô hình | Params | Chế độ | Top-1 Acc | Top-3 Acc | Macro F1 | Macro AUC | Rec `mel` | Lỗi `Conf≥0.8` |
+| :--- | :---: | :--- | :-: | :-: | :-: | :-: | :-: | :-: |
+| `resnet34_baseline` *(Gốc, CE)* | 21.29M | Single / TTA | 69.82% / 71.32% | 93.73% | 60.57% / 62.57% | 0.9186 | 55.08% | 13.54% |
+| `resnet34_cbam` *(Custom ResNet)* | 21.59M | Single / TTA | 69.68% / 69.99% | 93.26% | 58.84% / 58.98% | 0.9201 | 52.81% | **5.96%** |
+| **`dermdense_cbam_dual`** *(Đề xuất)* | **8.14M** | Single / TTA | **71.74% / 72.46%** | 93.80% | **62.34% / 63.06%** | 0.9292 | 52.94% | **4.71%** |
+| **`efficientnet_b0_ca`** *(Nhẹ 20MB)* | **5.16M** | Single / TTA | 69.59% / 70.27% | 94.01% | 57.68% / 59.00% | **0.9304** | 50.80% | **2.89%** |
+| **`Ensemble 4 Mô hình`** | — | **4-view TTA** | **72.69%** | **94.52%** | **63.85%** | **0.9360** | **55.75%** | — |
 
-- **`DermDense-CBAM-Dual`** (nhẹ hơn Baseline **2.6 lần**) thắng toàn diện trên mọi chỉ số chính: **Test Acc `+2.27%`**, **Macro F1 `+2.68%`**, **Macro Recall `+2.97%`**, **Macro AUC `+1.82%`**, và **Recall `scc` `+7.33%`**.
-- **`EfficientNet-B0 + Coordinate Attention`** (chỉ 5.16M, nhẹ hơn Baseline **4.1 lần**) vẫn vượt Baseline trên toàn bộ chỉ số tổng thể (**Val Macro F1 `0.6273`**, Recall `bcc` **`72.77%`**).
-- **`ResNet-34 + CBAM`** nâng **Test AUC `+1.20%`** và đạt **Recall Melanoma (`mel`) cao nhất (`49.87%`)**.
+- **`DermDense-CBAM-Dual`** (nhẹ hơn Baseline **2.6 lần**) dẫn đầu **5/8 lớp**, đạt **72.46% Top-1 Acc**, **63.06% Macro F1**, **0.9292 AUC** với TTA và thắng ròng **+82 ảnh** so với `ResNet-34 Baseline`.
+- **Soft-Voting Ensemble 4 mô hình + 4-view TTA** đạt **72.69% Top-1 Acc**, **94.52% Top-3 Acc**, **63.85% Macro F1**, **0.9360 Macro AUC** và **55.75% Recall `mel`**.
+- **An toàn hiệu chuẩn y khoa (`Conf ≥ 0.80`):** Các mô hình tùy biến giảm lỗi dự đoán sai tự tin cao xuống thấp hơn **2.3–4.7 lần** so với Baseline (`13.54%` → `4.71%` ở `DermDense` và `2.89%` ở `EfficientNet-B0 + CA`).
 
 ---
 

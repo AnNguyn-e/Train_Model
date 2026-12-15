@@ -79,8 +79,8 @@ $kernelMeta = @{
 } | ConvertTo-Json -Depth 4
 [System.IO.File]::WriteAllText((Join-Path $kernelStageDir "kernel-metadata.json"), $kernelMeta, (New-Object System.Text.UTF8Encoding $false))
 
-Write-Host "`n>>> Pushing & starting Kaggle GPU Kernel (GpuT4x2): $username/$kernelSlug ..."
-kaggle kernels push -p $kernelStageDir --accelerator GpuT4x2
+Write-Host "`n>>> Pushing & starting Kaggle GPU Kernel (NvidiaTeslaP100): $username/$kernelSlug ..."
+kaggle kernels push -p $kernelStageDir --accelerator NvidiaTeslaP100
 
 Write-Host "`n[DONE] Track your running Kaggle notebook at:"
 Write-Host "  https://www.kaggle.com/code/$username/$kernelSlug"

@@ -1,0 +1,11 @@
+True_Class,Predicted_Class,Count,Reverse_Count,Pct_of_True
+mel,nv,274,91,36.63
+bkl,nv,94,23,25.47
+nv,mel,91,274,4.85
+akiec,bcc,60,29,25.75
+scc,bcc,56,10,28.14
+bkl,mel,51,34,13.82
+bkl,bcc,39,22,10.57
+bcc,nv,38,38,5.84
+nv,bcc,38,38,2.02
+mel,bkl,34,51,4.55

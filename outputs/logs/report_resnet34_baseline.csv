@@ -1,0 +1,9 @@
+Class,Full_Name,High_Risk,Support,Precision,Recall_Sensitivity,Specificity,F1_Score,AUC_OvR
+akiec,Actinic Keratoses / Bowen's Disease,True,233,0.4279,0.4206,0.9677,0.4242,0.9114
+bcc,Basal Cell Carcinoma,True,651,0.6626,0.7419,0.9324,0.7,0.9371
+bkl,Benign Keratosis-like Lesions,False,369,0.4983,0.4011,0.962,0.4444,0.8702
+df,Dermatofibroma,False,105,0.686,0.5619,0.9935,0.6178,0.9252
+mel,Melanoma,True,748,0.6294,0.5201,0.9353,0.5695,0.8664
+nv,Melanocytic Nevi,False,1877,0.7884,0.8855,0.815,0.8341,0.9327
+scc,Squamous Cell Carcinoma,True,199,0.5972,0.4322,0.9858,0.5015,0.9062
+vasc,Vascular Lesions,False,106,0.8961,0.6509,0.9981,0.7541,0.9605

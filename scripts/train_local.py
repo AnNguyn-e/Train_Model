@@ -75,7 +75,7 @@ def parse_args() -> argparse.Namespace:
         "--model",
         type=str,
         default="dermdense_cbam_dual",
-        choices=["resnet34_baseline", "resnet34_cbam", "dermdense_cbam_dual", "efficientnet_b0_ca"],
+        choices=["mobilenetv3_large_ca", "resnet34_cbam", "dermdense_cbam_dual", "efficientnet_b0_ca"],
     )
     parser.add_argument("--loss", type=str, default="focal", choices=["ce", "weighted_ce", "focal"])
     parser.add_argument("--exp-name", type=str, default="local_exp")
@@ -115,7 +115,7 @@ def main() -> None:
     model_kwargs = {}
     if args.model in ("resnet34_cbam", "dermdense_cbam_dual"):
         model_kwargs = {"use_cbam": not args.no_cbam, "use_dual_pool": not args.no_dual_pool}
-    elif args.model == "efficientnet_b0_ca":
+    elif args.model in ("efficientnet_b0_ca", "mobilenetv3_large_ca"):
         model_kwargs = {"use_coord_attn": not args.no_cbam, "use_dual_pool": not args.no_dual_pool}
 
     model = build_model(args.model, num_classes=len(CLASSES), pretrained=False, **model_kwargs)

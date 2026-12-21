@@ -60,10 +60,10 @@ MODEL_REGISTRY = [
         "kwargs": {"use_cbam": True, "use_dual_pool": True},
     },
     {
-        "key": "resnet34_baseline",
-        "title": "ResNet-34 Baseline (Mô hình gốc)",
-        "exp_dir": "exp01_resnet34_baseline_ce",
-        "kwargs": {},
+        "key": "mobilenetv3_large_ca",
+        "title": "MobileNetV3-Large + CA (Siêu nhẹ)",
+        "exp_dir": "exp01_mobilenetv3_large_ca_focal",
+        "kwargs": {"use_coord_attn": True, "use_dual_pool": True},
     },
 ]
 
@@ -206,24 +206,28 @@ with tab_demo:
                 f"{CLASS_FULL_NAMES[ens_cls]}** ({ens_conf*100:.1f}%, {agree_cnt}/{len(results)} mô hình đồng nhất)."
             )
 
-        # Grad-CAM comparison: Baseline vs Proposed Best Custom
+        # Grad-CAM comparison: Top 2 loaded custom models side-by-side
         c1, c2, c3, c4 = st.columns(4)
         with c1:
             st.image(rgb_raw, caption="Ảnh gốc đầu vào", use_container_width=True)
         with c2:
             st.image(rgb_disp, caption="Ảnh sau tiền xử lý (224×224)", use_container_width=True)
         with c3:
-            if "resnet34_baseline" in loaded_models:
-                exp_b = GradCAMExplainer(loaded_models["resnet34_baseline"])
-                try:
-                    cam_b, _, _, _ = exp_b.generate(tensor)
-                finally:
-                    exp_b.remove_hooks()
-                st.image(
-                    overlay_gradcam_on_image(rgb_disp, cam_b, alpha=cam_alpha),
-                    caption="Grad-CAM: ResNet-34 Baseline",
-                    use_container_width=True,
-                )
+            cam_k1 = (
+                "resnet34_cbam"
+                if "resnet34_cbam" in loaded_models
+                else results[-1]["key"]
+            )
+            exp_a = GradCAMExplainer(loaded_models[cam_k1])
+            try:
+                cam_a, _, _, _ = exp_a.generate(tensor)
+            finally:
+                exp_a.remove_hooks()
+            st.image(
+                overlay_gradcam_on_image(rgb_disp, cam_a, alpha=cam_alpha),
+                caption=f"Grad-CAM: {cam_k1}",
+                use_container_width=True,
+            )
         with c4:
             best_k = "dermdense_cbam_dual" if "dermdense_cbam_dual" in loaded_models else results[0]["key"]
             exp_c = GradCAMExplainer(loaded_models[best_k])
@@ -233,7 +237,7 @@ with tab_demo:
                 exp_c.remove_hooks()
             st.image(
                 overlay_gradcam_on_image(rgb_disp, cam_c, alpha=cam_alpha),
-                caption=f"Grad-CAM: {best_k} (Custom)",
+                caption=f"Grad-CAM: {best_k} (Đề xuất)",
                 use_container_width=True,
             )
 
@@ -271,11 +275,17 @@ with tab_bench:
     st.subheader("📊 Bảng So sánh Thực nghiệm Chính thức trên Tập Test (100% Train From Scratch)")
     comp_csv = PROJECT_ROOT / "outputs" / "logs" / "model_comparison.csv"
     if comp_csv.exists():
-        st.dataframe(pd.read_csv(comp_csv), use_container_width=True, hide_index=True)
+        comp_df = pd.read_csv(comp_csv)
+        if "Model" in comp_df.columns:
+            comp_df = comp_df[~comp_df["Model"].astype(str).str.contains("baseline", case=False, na=False)]
+        st.dataframe(comp_df, use_container_width=True, hide_index=True)
     tta_csv = PROJECT_ROOT / "outputs" / "logs" / "tta_and_ensemble_comparison.csv"
     if tta_csv.exists():
         st.subheader("Đánh giá Single-view vs 4-view TTA & Soft-Voting Ensemble")
-        st.dataframe(pd.read_csv(tta_csv), use_container_width=True, hide_index=True)
+        tta_df = pd.read_csv(tta_csv)
+        if "Model" in tta_df.columns:
+            tta_df = tta_df[~tta_df["Model"].astype(str).str.contains("baseline", case=False, na=False)]
+        st.dataframe(tta_df, use_container_width=True, hide_index=True)
     bar_fig = PROJECT_ROOT / "outputs" / "figures" / "eval" / "model_before_after_bar_comparison.png"
     if bar_fig.exists():
-        st.image(str(bar_fig), caption="So sánh hiệu năng Mô hình gốc vs Các mô hình biến đổi", use_container_width=True)
+        st.image(str(bar_fig), caption="So sánh hiệu năng các kiến trúc Custom (100% Train From Scratch)", use_container_width=True)

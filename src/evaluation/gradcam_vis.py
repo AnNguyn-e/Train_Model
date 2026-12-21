@@ -1,7 +1,7 @@
 """Pure-PyTorch Grad-CAM Explainability for Skin Lesion Models.
 
 Requires zero external Grad-CAM packages (100% compatible across Kaggle, Windows,
-and Streamlit Demo). Supports side-by-side Baseline vs Custom Model comparison
+and Streamlit Demo). Supports side-by-side multi-model Grad-CAM comparison
 to prove that CBAM / Coordinate Attention focuses strictly on the skin lesion
 rather than hair, rulers, or dark dermoscope borders.
 """
@@ -108,22 +108,22 @@ def overlay_gradcam_on_image(
 def plot_gradcam_comparison(
     image_paths: List[str],
     true_labels: List[str],
-    baseline_model: nn.Module,
-    custom_model: nn.Module,
+    model_a: nn.Module,
+    model_b: nn.Module,
     device: torch.device,
     save_path: Path,
-    baseline_name: str = "ResNet-34 Baseline",
-    custom_name: str = "Custom Model",
+    name_a: str = "ResNet-34 + CBAM",
+    name_b: str = "DermDense-CBAM-Dual",
     img_size: int = IMG_SIZE,
     preprocessor: Optional[DermatologyPreprocessor] = None,
 ) -> None:
-    """Create 3-column comparison grid: [Original | Baseline Grad-CAM | Custom Grad-CAM]."""
+    """Create 3-column comparison grid: [Original | Model A Grad-CAM | Model B Grad-CAM]."""
     save_path = Path(save_path)
     save_path.parent.mkdir(parents=True, exist_ok=True)
 
     transforms = get_val_test_transforms(img_size=img_size)
-    exp_base = GradCAMExplainer(baseline_model.to(device))
-    exp_cust = GradCAMExplainer(custom_model.to(device))
+    exp_a = GradCAMExplainer(model_a.to(device))
+    exp_b = GradCAMExplainer(model_b.to(device))
 
     n = len(image_paths)
     fig, axes = plt.subplots(n, 3, figsize=(11.5, 3.5 * n))
@@ -141,37 +141,37 @@ def plot_gradcam_comparison(
 
             tensor = transforms(image=rgb_proc)["image"].unsqueeze(0).to(device)
 
-            cam_b, pred_b, conf_b, _ = exp_base.generate(tensor)
-            cam_c, pred_c, conf_c, _ = exp_cust.generate(tensor)
+            cam_a, pred_a, conf_a, _ = exp_a.generate(tensor)
+            cam_b, pred_b, conf_b, _ = exp_b.generate(tensor)
 
+            vis_a = overlay_gradcam_on_image(rgb_disp, cam_a)
             vis_b = overlay_gradcam_on_image(rgb_disp, cam_b)
-            vis_c = overlay_gradcam_on_image(rgb_disp, cam_c)
 
             axes[i, 0].imshow(rgb_disp)
             axes[i, 0].set_title(f"Original (True: {true_dx.upper()})", fontsize=10, fontweight="bold")
 
-            axes[i, 1].imshow(vis_b)
+            axes[i, 1].imshow(vis_a)
             axes[i, 1].set_title(
-                f"{baseline_name}\nPred: {CLASSES[pred_b].upper()} ({conf_b*100:.1f}%)",
+                f"{name_a}\nPred: {CLASSES[pred_a].upper()} ({conf_a*100:.1f}%)",
                 fontsize=9.5,
-                color="darkgreen" if CLASSES[pred_b] == true_dx else "darkred",
+                color="darkgreen" if CLASSES[pred_a] == true_dx else "darkred",
             )
 
-            axes[i, 2].imshow(vis_c)
+            axes[i, 2].imshow(vis_b)
             axes[i, 2].set_title(
-                f"{custom_name}\nPred: {CLASSES[pred_c].upper()} ({conf_c*100:.1f}%)",
+                f"{name_b}\nPred: {CLASSES[pred_b].upper()} ({conf_b*100:.1f}%)",
                 fontsize=9.5,
-                color="darkgreen" if CLASSES[pred_c] == true_dx else "darkred",
+                color="darkgreen" if CLASSES[pred_b] == true_dx else "darkred",
             )
 
             for j in range(3):
                 axes[i, j].axis("off")
     finally:
-        exp_base.remove_hooks()
-        exp_cust.remove_hooks()
+        exp_a.remove_hooks()
+        exp_b.remove_hooks()
 
     plt.suptitle(
-        f"Grad-CAM Visual Comparison: {baseline_name} vs {custom_name}",
+        f"Grad-CAM Visual Comparison: {name_a} vs {name_b}",
         fontsize=13,
         fontweight="bold",
         y=1.005,

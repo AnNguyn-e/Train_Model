@@ -1,8 +1,8 @@
-"""Generate publication-quality Before-vs-After Custom Model comparison chart (300 DPI).
+"""Generate publication-quality Multi-Model comparison chart (300 DPI).
 
 Reads `outputs/logs/model_comparison.csv` and plots side-by-side metrics comparing
-the unmodified Baseline (`ResNet-34 Baseline`) against the custom architectures
-(all trained 100% from scratch on the exact same 70/15/15 split & seed).
+the 4 custom architectures (all trained 100% from scratch on the exact same
+70/15/15 split & seed).
 """
 
 from __future__ import annotations
@@ -17,8 +17,8 @@ import seaborn as sns
 sns.set_theme(style="whitegrid", context="notebook")
 
 PRETTY_NAMES = {
-    "resnet34_baseline": "ResNet-34 Gốc\n(Baseline, 21.3M)",
-    "resnet34_cbam": "ResNet-34 Custom\n(+CBAM+DualPool, 21.6M)",
+    "mobilenetv3_large_ca": "MobileNetV3-Large + CA\n(Siêu nhẹ, ~4.9M)",
+    "resnet34_cbam": "ResNet-34 + CBAM\n(+DualPool, 21.6M)",
     "dermdense_cbam_dual": "DermDense-CBAM-Dual\n(Đề xuất, 8.1M)",
     "efficientnet_b0_ca": "EfficientNet-B0 + CA\n(Nhẹ Demo, 5.2M)",
 }
@@ -57,7 +57,7 @@ def plot_comparison(csv_path: Path, save_path: Path) -> None:
     )
     ax.set_ylim(0.0, 1.05)
     ax.set_title(
-        "So sánh Hiệu năng: Mô hình Gốc vs Các Mô hình Biến đổi (100% Train From Scratch)",
+        "So sánh Hiệu năng 4 Kiến trúc Custom (100% Train From Scratch)",
         fontsize=13,
         fontweight="bold",
     )

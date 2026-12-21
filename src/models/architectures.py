@@ -1,9 +1,10 @@
 """Model Architectures for Fair Comparison & Ablation Study (8-Class ISIC).
 
 Models provided:
-1. `resnet34_baseline`   : Standard pretrained ResNet-34 (Baseline — unmodified).
+1. `mobilenetv3_large_ca`: Lightweight MobileNetV3-Large + Coordinate Attention + Dual Pooling
+                           + Custom Head (optimized for fast mobile/web inference).
 2. `resnet34_cbam`       : ResNet-34 + Multi-stage CBAM + Dual Pooling + Custom Head
-                           (direct Before-vs-After custom comparison on ResNet-34).
+                           (noise-robust residual architecture with multi-stage attention).
 3. `dermdense_cbam_dual` : Proposed Custom DenseNet-121 + CBAM + Dual Pooling + Custom Head
                            (supports ablation flags: `use_cbam`, `use_dual_pool`).
 4. `efficientnet_b0_ca`  : Lightweight EfficientNet-B0 + Coordinate Attention + Dual Pooling
@@ -27,26 +28,54 @@ from src.models.attention import (
 )
 
 
-class ResNet34Baseline(nn.Module):
-    """Model 1 (Baseline): Unmodified pretrained ResNet-34 with standard linear head."""
+class MobileNetV3LargeCoordAttn(nn.Module):
+    """Model 1 (Lightweight MobileNetV3-Large): MobileNetV3-Large + Coordinate Attention + Dual Pooling."""
 
-    def __init__(self, num_classes: int = len(CLASSES), pretrained: bool = True) -> None:
+    def __init__(
+        self,
+        num_classes: int = len(CLASSES),
+        pretrained: bool = True,
+        use_coord_attn: bool = True,
+        use_dual_pool: bool = True,
+        dropout: float = 0.35,
+    ) -> None:
         super().__init__()
+        self.use_coord_attn = use_coord_attn
+        self.use_dual_pool = use_dual_pool
+
         self.backbone = timm.create_model(
-            "resnet34", pretrained=pretrained, num_classes=num_classes
+            "mobilenetv3_large_100", pretrained=pretrained, num_classes=0, global_pool=""
+        )
+        in_ch = self.backbone.num_features  # 960
+
+        self.attention = CoordinateAttention(in_ch, reduction=32) if use_coord_attn else nn.Identity()
+        self.pool = (
+            DualPooling2d()
+            if use_dual_pool
+            else nn.Sequential(nn.AdaptiveAvgPool2d(1), nn.Flatten(1))
+        )
+        feat_dim = in_ch * 2 if use_dual_pool else in_ch
+        self.head = CustomClassifierHead(
+            in_features=feat_dim,
+            num_classes=num_classes,
+            hidden_dim=384,
+            dropout_1=dropout,
+            dropout_2=max(0.2, dropout - 0.1),
         )
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return self.backbone(x)
+        feat_map = self.backbone.forward_features(x)
+        feat_map = self.attention(feat_map)
+        feat = self.pool(feat_map)
+        return self.head(feat)
 
     def get_param_groups(self) -> Tuple[List[nn.Parameter], List[nn.Parameter]]:
-        head_params = list(self.backbone.fc.parameters())
-        head_ids = {id(p) for p in head_params}
-        backbone_params = [p for p in self.parameters() if id(p) not in head_ids]
+        backbone_params = list(self.backbone.parameters())
+        head_params = list(self.attention.parameters()) + list(self.head.parameters())
         return backbone_params, head_params
 
     def get_gradcam_target_layer(self) -> nn.Module:
-        return self.backbone.layer4[-1]
+        return self.backbone.blocks[-1]
 
 
 class ResNet34CBAM(nn.Module):
@@ -210,7 +239,7 @@ def build_model(
 ) -> nn.Module:
     """Factory function to instantiate any registered model by name."""
     registry = {
-        "resnet34_baseline": ResNet34Baseline,
+        "mobilenetv3_large_ca": MobileNetV3LargeCoordAttn,
         "resnet34_cbam": ResNet34CBAM,
         "dermdense_cbam_dual": DermDenseCBAMDual,
         "efficientnet_b0_ca": EfficientNetB0CoordAttn,

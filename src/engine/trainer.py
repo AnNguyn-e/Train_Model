@@ -1,6 +1,6 @@
 """Unified Training Engine for Fair Comparison Across All Models.
 
-Guarantees identical training protocol across Baseline, MHCT, and Proposed Custom models:
+Guarantees identical training protocol across all 4 Custom architectures:
 - Deterministic seeding (`seed_everything`)
 - Two-phase Transfer Learning (Warmup head/attention -> Full fine-tuning with Differential LR)
 - Mixed Precision (AMP FP16) for fast Kaggle GPU execution
@@ -102,7 +102,7 @@ def compute_classification_metrics(
 
 
 class Trainer:
-    """Shared training loop used identically by Baseline, MHCT, and Custom Proposed models."""
+    """Shared training loop used identically by all Custom architectures."""
 
     def __init__(
         self,

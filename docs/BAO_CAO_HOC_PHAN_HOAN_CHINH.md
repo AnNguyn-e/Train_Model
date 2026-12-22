@@ -335,6 +335,17 @@ Toàn bộ bốn mô hình được cài đặt bằng **PyTorch** kết hợp *
 | **Classifier Head** | `Linear(C → 8)` | `BN → Drop(0,25) → Linear → SiLU → BN → Drop(0,20) → Linear(8)` | Tăng khả năng chống overfitting nền, đạo hàm `SiLU` mượt hơn ReLU |
 | **Hàm Loss** | Cross-Entropy chuẩn | Class-Weighted Focal Loss ($\gamma=1,5$, $\beta=0,99$) | Giảm chi phối của lớp `nv`, tăng gradient phạt sai cho ung thư & lớp hiếm |
 
+**Bảng 2.8b.** Đối chiếu định lượng Trước khi thay đổi (Backbone chuẩn) và Sau khi thay đổi (4 Kiến trúc Custom) — số lượng tham số, tầng cắt bỏ/thêm mới và tối ưu đạt được (Version 12).
+
+| Mô hình | Trước thay đổi (Backbone chuẩn) | Sau thay đổi (Kiến trúc Custom) | Tầng cắt bỏ (`❌`) | Tầng thêm / thay thế (`✅`) | Thay đổi tham số | Tối ưu đạt được (Version 12) |
+| :--- | :---: | :---: | :--- | :--- | :---: | :--- |
+| **`DermDense-CBAM-Dual`** *(Đề xuất)* | `DenseNet-121` (6,96M) | **8,14M** | `AvgPool(1024)` + `Linear(1024→8)` | `CBAM(1024)` + `DualPool(2048)` + `Head(2048→512→8)` | `+1,18M` *(+16,96%)* | **Macro F1 đơn cao nhất 62,71%**, thắng **5/8 lớp**, Top-3 **93,89%** |
+| **`ResNet-34 + CBAM`** | `ResNet-34` (21,29M) | **21,59M** | `AvgPool(512)` + `fc Linear(512→8)` | **3×`CBAM`** (`L2/L3/L4`) + `DualPool(1024)` + `Head(1024→256→8)` | `+0,31M` *(+1,44%)* | **Recall Melanoma cao nhất 50,67%**, dẫn đầu F1 trên `mel` & `nv` |
+| **`EfficientNet-B0 + CA`** | `EfficientNet-B0` (4,02M) | **5,16M** | `AvgPool(1280)` + `classifier(1280→8)` | `CoordAttn(1280)` + `DualPool(2560)` + `Head(2560→384→8)` | `+1,14M` *(+28,32%)* | **Macro AUC đơn cao nhất 0,9303**, **lỗi `Conf≥80%` chỉ 1,74%** |
+| **`MobileNetV3-Large + CA`** | `MobileNetV3-L` (4,21M) | **5,04M** | `AvgPool` + `conv_head` + `classifier` | `CoordAttn(960)` + `DualPool(1920)` + `Head(1920→384→8)` | `+0,82M` *(+19,54%)* | **Nhẹ nhất (~19,6 MB)**, train nhanh nhất (**67,8 phút**), lỗi `Conf≥80%` chỉ **5,18%** |
+
+![Hình 2.11. Sơ đồ kiến trúc 4 mô hình Custom (CBAM, Coordinate Attention, Dual Pooling và Custom Head)](../outputs/figures/custom_modules_architecture.png)
+
 ### 2.4.5. Hàm mất mát và thuật toán cập nhật
 
 Để xử lý tình trạng mất cân bằng lớp nghiêm trọng (ngay cả sau khi làm giàu, `nv` vẫn chiếm 44,2% trong khi `vasc` chỉ chiếm 2,0%), các mô hình tùy biến sử dụng **Multi-Class Focal Loss** (Lin et al., ICCV 2017 [8]) kết hợp trọng số lớp theo **Effective Number of Samples** (Cui et al., CVPR 2019 [9]) tính **duy nhất từ tập Train**:
@@ -345,7 +356,7 @@ Trong đó $n_c$ là số mẫu huấn luyện của lớp $c$, $p_t$ là xác s
 
 ### 2.4.6. Lịch Learning Rate và lựa chọn Checkpoint
 
-Vì cả 4 mô hình đều huấn luyện từ đầu (`warmup_epochs = 0`), tốc độ học bắt đầu từ `1e-3` và giảm mượt theo hàm cosine (`CosineAnnealingLR`) về `1e-6` trong 65 epochs. Khác với các bài toán cân bằng chọn checkpoint theo Accuracy, hệ thống chọn và lưu `best_model.pt` dựa trên **Validation Macro F1-score cao nhất** (không bao giờ sử dụng tập Test trong quá trình chọn checkpoint).
+Vì cả 4 mô hình đều huấn luyện từ đầu (`warmup_epochs = 0`), tốc độ học áp dụng **Linear Warmup 5 epochs đầu** lên `1e-3` và giảm mượt theo hàm cosine (`CosineAnnealingLR`) về `1e-6` trong **90 epochs** kết hợp **Model EMA (`decay = 0,999`)**. Khác với các bài toán cân bằng chọn checkpoint theo Accuracy, hệ thống chọn và lưu `best_model.pt` dựa trên **Validation Macro F1-score cao nhất** (không bao giờ sử dụng tập Test trong quá trình chọn checkpoint).
 
 ## 2.5. Đánh giá và phân tích kết quả
 

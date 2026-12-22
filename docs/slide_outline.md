@@ -49,12 +49,14 @@
 - Kỹ thuật tối ưu tốc độ trên Kaggle: **Pre-cache `256×256` 1 lần duy nhất** giúp tăng tốc huấn luyện gấp **~20–30 lần**.
 - **Hình chèn:** `outputs/figures/preprocess_before_after_comparison.png`
 
-## Slide 9 — Thiết kế 4 Kiến trúc Custom
-- So sánh công bằng **4 Kiến trúc Custom (100% Train from Scratch)**:
-  1. **`MobileNetV3-Large + Coordinate Attention` (5.04M — nhẹ nhất)**: Tối ưu tốc độ train (67.8 phút) & triển khai web/mobile.
-  2. **`ResNet-34 + Multi-stage CBAM + Dual Pooling + Custom Head` (21.59M)**: Chèn CBAM sau `layer2/3/4`, chống nhiễu nền & dẫn đầu Recall `mel` (50.67%).
-  3. **`DermDense-CBAM-Dual` (`DenseNet-121` Custom — 8.14M, đề xuất chủ lực)**: CBAM + Dual Pooling (`Avg ‖ Max`) + Custom Head (`BN → Dropout → Linear → SiLU → BN → Dropout → Linear`), dẫn đầu 5/8 lớp bệnh.
-  4. **`EfficientNet-B0 + Coordinate Attention` (5.16M)**: Đạt Macro AUC đơn cao nhất (0.9303) & lỗi tự tin cao chỉ 1.74%.
+## Slide 9 — Thiết kế 4 Kiến trúc Custom (So sánh Trước vs Sau khi thay đổi)
+| Mô hình | Trước Custom (Gốc) | Sau Custom | Cắt bỏ (`❌`) | Thêm / Thay thế (`✅`) | Thay đổi tham số | Tối ưu nổi bật (V12) |
+| :--- | :---: | :---: | :--- | :--- | :---: | :--- |
+| **`DermDense-CBAM-Dual`** | 6.96M | **8.14M** | `AvgPool + FC(1024→8)` | `CBAM + DualPool(2048) + Head(512)` | `+16.96%` | **F1 đơn 62.71%**, thắng 5/8 lớp |
+| **`ResNet-34 + CBAM`** | 21.29M | **21.59M** | `AvgPool + FC(512→8)` | `3×CBAM(L2/3/4) + DualPool(1024) + Head(256)` | `+1.44%` | **Recall `mel` cao nhất 50.67%** |
+| **`EfficientNet-B0 + CA`** | 4.02M | **5.16M** | `AvgPool + FC(1280→8)` | `CoordAttn + DualPool(2560) + Head(384)` | `+28.32%` | **AUC 0.9303**, lỗi `Conf≥80%` **1.74%** |
+| **`MobileNetV3-Large + CA`** | 4.21M | **5.04M** | `AvgPool + conv_head + FC` | `CoordAttn + DualPool(1920) + Head(384)` | `+19.54%` | **Nhẹ nhất 19.6MB**, train nhanh nhất |
+- **Hình chèn:** `outputs/figures/custom_modules_architecture.png`
 - **Hàm Loss:** **Class-Weighted Multi-Class Focal Loss** (trọng số *Effective Number of Samples*) xử lý mất cân bằng lớp và ưu tiên Recall các bệnh ung thư (`mel`, `bcc`, `scc`, `akiec`).
 
 ## Slide 10 — So sánh Công bằng 4 Mô hình (100% Train From Scratch)

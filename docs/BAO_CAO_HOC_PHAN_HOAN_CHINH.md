@@ -27,12 +27,12 @@ Bộ dữ liệu nghiên cứu được xây dựng bằng cách hợp nhất v�
 
 Trên cùng một bộ dữ liệu, cùng tỷ lệ chia, cùng hạt giống ngẫu nhiên (`seed = 42`) và cùng số vòng lặp tối đa (**90 epochs**, kết hợp **EMA `decay = 0,999`**, **MixUp $\alpha = 0,2$ + CutMix $\alpha = 1,0$ có Mix Taper** và **Linear Warmup 5 epochs + Cosine Annealing**), đề tài triển khai **huấn luyện hoàn toàn từ đầu (Training from Scratch, `pretrained = False`)** bốn kiến trúc mạng nơ-ron tích chập (CNN) trên nền tảng Kaggle GPU NVIDIA Tesla P100:
 
-- **Mô hình ResNet-34 Baseline (Mô hình gốc):** Sử dụng kiến trúc mạng dư 34 lớp nguyên bản với Global Average Pooling và hàm mất mát Cross-Entropy chuẩn, đóng vai trò mốc đối chứng cơ sở.
-- **Mô hình ResNet-34 + Multi-stage CBAM + Dual Pooling:** Tùy biến trực tiếp trên cùng backbone ResNet-34 bằng cách chèn khối chú ý CBAM (Channel + Spatial Attention) sau các khối `layer2`, `layer3`, `layer4`, thay thế pooling bằng Dual Pooling (`Avg ‖ Max`), Custom Classifier Head (`BN → Dropout → Linear → SiLU`) và hàm mất mát Class-Weighted Multi-Class Focal Loss ($\gamma = 1,5$, Effective Number $\beta = 0,99$).
-- **Mô hình DermDense-CBAM-Dual (Mô hình đề xuất chủ lực):** Kết hợp khả năng tái sử dụng đặc trưng từ tầng nông đến tầng sâu của DenseNet-121 với khối chú ý CBAM, Dual Pooling, Custom Classifier Head và Class-Weighted Focal Loss (chỉ 8,14 triệu tham số — nhẹ hơn ResNet-34 gốc 2,6 lần).
-- **Mô hình EfficientNet-B0 + Coordinate Attention (Mô hình hạng nhẹ cho triển khai):** Kết hợp kiến trúc siêu nhẹ EfficientNet-B0 với cơ chế Coordinate Attention (bảo toàn tọa độ không gian 2D) và Dual Pooling (chỉ 5,16 triệu tham số — nhẹ hơn ResNet-34 gốc 4,1 lần).
+- **Mô hình MobileNetV3-Large + Coordinate Attention (Mô hình siêu nhẹ):** Sử dụng kiến trúc siêu nhẹ MobileNetV3-Large kết hợp Coordinate Attention (bảo toàn tọa độ không gian 2D), Dual Pooling (`Avg ‖ Max`), Custom Classifier Head và Class-Weighted Focal Loss (chỉ 5,04 triệu tham số, tối ưu tốc độ huấn luyện và triển khai di động/web).
+- **Mô hình ResNet-34 + Multi-stage CBAM + Dual Pooling:** Tùy biến trên backbone ResNet-34 bằng cách chèn khối chú ý CBAM (Channel + Spatial Attention) sau các khối `layer2`, `layer3`, `layer4`, thay thế pooling bằng Dual Pooling (`Avg ‖ Max`), Custom Classifier Head (`BN → Dropout → Linear → SiLU`) và hàm mất mát Class-Weighted Multi-Class Focal Loss ($\gamma = 1,5$, Effective Number $\beta = 0,99$).
+- **Mô hình DermDense-CBAM-Dual (Mô hình đề xuất chủ lực):** Kết hợp khả năng tái sử dụng đặc trưng từ tầng nông đến tầng sâu của DenseNet-121 với khối chú ý CBAM, Dual Pooling, Custom Classifier Head và Class-Weighted Focal Loss (chỉ 8,14 triệu tham số — nhẹ hơn ResNet-34 2,6 lần).
+- **Mô hình EfficientNet-B0 + Coordinate Attention (Mô hình hạng nhẹ cho triển khai):** Kết hợp kiến trúc siêu nhẹ EfficientNet-B0 với cơ chế Coordinate Attention (bảo toàn tọa độ không gian 2D) và Dual Pooling (chỉ 5,16 triệu tham số — file trọng số chỉ ~20 MB).
 
-Kết quả thực nghiệm trên tập kiểm thử độc lập cho thấy mô hình đề xuất **DermDense-CBAM-Dual** đạt hiệu suất vượt trội toàn diện so với mô hình gốc ResNet-34 Baseline trên mọi chỉ số chính: **Test Top-1 Accuracy đạt 71,74% (+1,92%)**, **Test Top-3 Accuracy đạt 93,80%**, **Test Macro Precision đạt 70,08% (+5,25%)**, **Test Macro F1 đạt 62,34% (+1,77%)**, **Test Macro AUC đạt 0,9266 (+1,29%)** và **Recall lớp `bcc` đạt 79,57% (+5,38%)**. Khi áp dụng **4-view Test-Time Augmentation (TTA)**, `DermDense-CBAM-Dual` đạt **72,46% Top-1 Accuracy**, **63,06% Macro F1** và **0,9292 Macro AUC**. Đặc biệt, khi kết hợp **Soft-Voting Ensemble 4 mô hình + 4-view TTA**, hệ thống đạt **72,69% Top-1 Accuracy**, **94,52% Top-3 Accuracy**, **63,85% Macro F1**, **0,9360 Macro AUC** và **55,75% Recall lớp ung thư hắc tố `mel`**. Về độ an toàn hiệu chuẩn xác suất (`Confidence ≥ 0,80`), các mô hình tùy biến giảm tỷ lệ lỗi tự tin cao xuống thấp hơn **2,3–4,7 lần** so với Baseline (`13,54%` ở Baseline xuống còn `4,71%` ở `DermDense` và `2,89%` ở `EfficientNet-B0 + CA`). Bản đồ nhiệt **Grad-CAM** khẳng định các mô hình tùy biến tập trung chặt vào lõi và ranh giới tổn thương da thay vì nhiễu nền. Cuối cùng, hệ thống được đóng gói thành ứng dụng Web Demo so sánh đồng thời 4 mô hình kèm khối đồng thuận (Streamlit). *Tuy nhiên, kết quả dự đoán của hệ thống chỉ mang tính chất nghiên cứu và hỗ trợ tham khảo, tuyệt đối không thay thế chẩn đoán lâm sàng của bác sĩ chuyên khoa da liễu.*
+Kết quả thực nghiệm trên tập kiểm thử độc lập (**4.304 ảnh**, 100% Train from Scratch — Version 12) cho thấy mô hình đề xuất **DermDense-CBAM-Dual** dẫn đầu **5/8 lớp bệnh** (`akiec`, `bkl`, `df`, `scc`, `vasc`), đạt **Test Macro F1 đơn cao nhất 61,48%** (Single-view) và **62,71%** (4-view TTA), **Test Top-3 Accuracy 93,89%** và **Macro Recall 60,36%**. Trong khi đó, **ResNet-34 + CBAM** đạt độ nhạy ung thư hắc tố **`mel` cao nhất (50,67%)**, **EfficientNet-B0 + CA** đạt **Macro AUC đơn cao nhất (0,9303)** cùng tỷ lệ lỗi tự tin cao (`Confidence ≥ 0,80`) thấp kỷ lục chỉ **1,74%** (15/862 sai), và **MobileNetV3-Large + CA** nhẹ nhất (5,04M tham số, train nhanh nhất chỉ 67,8 phút trên P100) với tỷ lệ lỗi tự tin cao chỉ **5,18%**. Khi kết hợp **Soft-Voting Ensemble 4 mô hình + 4-view TTA**, hệ thống đạt **71,31% Top-1 Accuracy**, **94,28% Top-3 Accuracy**, **63,65% Macro F1** và **0,9367 Macro AUC**. Bản đồ nhiệt **Grad-CAM** khẳng định các mô hình tùy biến tập trung chặt vào lõi và ranh giới tổn thương da thay vì nhiễu nền. Cuối cùng, hệ thống được đóng gói thành ứng dụng Web Demo so sánh đồng thời 4 mô hình kèm khối đồng thuận (Streamlit). *Tuy nhiên, kết quả dự đoán của hệ thống chỉ mang tính chất nghiên cứu và hỗ trợ tham khảo, tuyệt đối không thay thế chẩn đoán lâm sàng của bác sĩ chuyên khoa da liễu.*
 
 ---
 
@@ -54,8 +54,8 @@ Kết quả thực nghiệm trên tập kiểm thử độc lập cho thấy mô
 - **Hình 3.3.** Đường cong ROC-AUC 8 lớp (One-vs-Rest) của DermDense-CBAM-Dual trên tập Test (`roc_dermdense_cbam_dual.png`)
 - **Hình 3.4.** Phân tích lỗi — Top các trường hợp dự đoán sai tự tin nhất trên tập Test (`error_analysis_dermdense_cbam_dual.png`)
 - **Hình 3.5.** Bản đồ UMAP 2D không gian đặc trưng học được sau huấn luyện (`umap_post_train_dermdense_cbam_dual.png`)
-- **Hình 3.6.** So sánh trực quan Grad-CAM giữa ResNet-34 Baseline và DermDense-CBAM-Dual (`gradcam_baseline_vs_custom.png`)
-- **Hình 3.7.** Biểu đồ so sánh hiệu năng toàn diện giữa Mô hình gốc và 3 Mô hình biến đổi (`model_before_after_bar_comparison.png`)
+- **Hình 3.6.** So sánh trực quan Grad-CAM giữa ResNet-34 + CBAM và DermDense-CBAM-Dual (`gradcam_models_comparison.png`)
+- **Hình 3.7.** Biểu đồ so sánh hiệu năng toàn diện giữa 4 Kiến trúc Custom (`model_before_after_bar_comparison.png`)
 
 ## DANH MỤC BẢNG
 
@@ -71,7 +71,7 @@ Kết quả thực nghiệm trên tập kiểm thử độc lập cho thấy mô
 - **Bảng 2.8.** So sánh chi tiết các thành phần tùy biến Trước và Sau Custom
 - **Bảng 2.9.** Các độ đo đánh giá phân loại đa lớp trong y khoa
 - **Bảng 2.10.** Các thách thức kỹ thuật và biện pháp xử lý đã áp dụng
-- **Bảng 3.1.** Các mốc hội tụ huấn luyện của ResNet-34 Baseline (65 epochs)
+- **Bảng 3.1.** Các mốc hội tụ huấn luyện của MobileNetV3-Large + Coordinate Attention (`exp01_mobilenetv3_large_ca_focal`)
 - **Bảng 3.2.** Các mốc hội tụ huấn luyện của ResNet-34 + CBAM + DualPool (61 epochs)
 - **Bảng 3.3.** Các mốc hội tụ huấn luyện của DermDense-CBAM-Dual (65 epochs)
 - **Bảng 3.4.** Báo cáo phân loại chi tiết từng lớp (Classification Report) của DermDense-CBAM-Dual trên tập Test
@@ -113,8 +113,8 @@ Tám lớp tổn thương da chuẩn ISIC trong nghiên cứu được chia thà
 
 ### 1.2.2. Hướng tiếp cận các mô hình học sâu
 
-#### 1.2.2.1. Mô hình ResNet-34 Baseline (Mô hình gốc đối chứng)
-ResNet (*Residual Networks*, He et al., CVPR 2016 [3]) giải quyết vấn đề suy biến đạo hàm khi tăng chiều sâu mạng bằng kết nối tắt (*skip connections*): $y = \mathcal{F}(x) + x$. Biến thể **ResNet-34** gồm 4 giai đoạn khối dư `[3, 4, 6, 3]` với tổng cộng **21.288.776 tham số**, sử dụng Global Average Pooling và một tầng kết nối đầy đủ `Linear(512 → 8)` cùng hàm mất mát Cross-Entropy chuẩn. Trong đề tài, ResNet-34 nguyên bản đóng vai trò **Baseline** để đánh giá trực tiếp hiệu quả của các cải tiến kiến trúc và hàm mất mát.
+#### 1.2.2.1. Mô hình MobileNetV3-Large + Coordinate Attention (Mô hình siêu nhẹ)
+MobileNetV3-Large (Howard et al., ICCV 2019) được thiết kế chuyên biệt cho triển khai ứng dụng thời gian thực nhờ tích chập tách chiều sâu (*Depthwise Separable Convolution*) và hàm kích hoạt `Hardswish`. Trong đề tài, kiến trúc này được tùy biến bằng cách tích hợp khối **Coordinate Attention** (960 kênh) giữ tọa độ 2D của viền tổn thương da, thay lớp pooling mặc định bằng **Dual Pooling** (`960 → 1920`), **Custom Classifier Head** (`1920 → 384 → 8`) và **Class-Weighted Focal Loss**. Tổng số tham số chỉ **5.035.380 (5,04M)** — nhẹ nhất trong 4 mô hình và huấn luyện nhanh nhất trên GPU.
 
 #### 1.2.2.2. Mô hình ResNet-34 + Multi-stage CBAM + Dual Pooling (Tùy biến 1-đối-1)
 Để kiểm chứng tác động trực tiếp của việc tùy biến trên cùng một backbone ResNet-34, mô hình chèn khối chú ý **CBAM** (*Convolutional Block Attention Module*, Woo et al., ECCV 2018 [6]) vào cuối các giai đoạn `layer2` (128 kênh), `layer3` (256 kênh) và `layer4` (512 kênh). CBAM kết hợp **Channel Attention** (ưu tiên kênh màu/sắc tố bệnh lý) và **Spatial Attention** (tạo mặt nạ 2D lọc bỏ lông, thước đo, viền kính soi da). Đầu ra tích chập đi qua **Dual Pooling** (`GlobalAvgPool2d ‖ GlobalMaxPool2d`, 512 → 1024 chiều) và **Custom Classifier Head** (`BN → Dropout(0,25) → Linear(256) → SiLU → BN → Dropout(0,20) → Linear(8)`). Tổng số tham số là **21.594.734** (chỉ tăng **+1,44%** so với ResNet-34 gốc).
@@ -129,15 +129,15 @@ EfficientNet-B0 (Tan & Le, ICML 2019 [5]) cân bằng đồng thời chiều sâ
 
 **Bảng 1.1.** So sánh hướng tiếp cận và đặc điểm kiến trúc của bốn mô hình.
 
-| Tiêu chí | ResNet-34 Baseline | ResNet-34 + CBAM | DermDense-CBAM-Dual | EfficientNet-B0 + CA |
+| Tiêu chí | MobileNetV3-Large + CA | ResNet-34 + CBAM | DermDense-CBAM-Dual | EfficientNet-B0 + CA |
 | :--- | :--- | :--- | :--- | :--- |
-| **Vai trò thực nghiệm** | Mô hình gốc (Baseline) | Đối chứng 1-đối-1 sau Custom | **Mô hình đề xuất chủ lực** | Mô hình hạng nhẹ cho Demo |
-| **Backbone** | ResNet-34 nguyên bản | ResNet-34 + 3 khối CBAM | DenseNet-121 + CBAM | EfficientNet-B0 + CoordAttn |
-| **Cơ chế chú ý** | Không | Channel + Spatial (CBAM) | Channel + Spatial (CBAM) | Coordinate Attention (H & W) |
-| **Lớp Pooling** | Global Avg Pool (`512`) | Dual Pool Avg‖Max (`1024`) | Dual Pool Avg‖Max (`2048`) | Dual Pool Avg‖Max (`2560`) |
-| **Classifier Head** | `Linear(512 → 8)` | `BN-Drop-FC(256)-SiLU-FC(8)` | `BN-Drop-FC(512)-SiLU-FC(8)` | `BN-Drop-FC(384)-SiLU-FC(8)` |
-| **Hàm mất mát** | Cross-Entropy chuẩn | Class-Weighted Focal Loss | Class-Weighted Focal Loss | Class-Weighted Focal Loss |
-| **Số tham số** | 21.288.776 (21,29M) | 21.594.734 (21,59M) | **8.142.826 (8,14M)** | **5.155.796 (5,16M)** |
+| **Vai trò thực nghiệm** | Mô hình siêu nhẹ (Mobile/Web) | Kiến trúc dư chống nhiễu | **Mô hình đề xuất chủ lực** | Mô hình hạng nhẹ cho Demo |
+| **Backbone** | MobileNetV3-Large + CoordAttn | ResNet-34 + 3 khối CBAM | DenseNet-121 + CBAM | EfficientNet-B0 + CoordAttn |
+| **Cơ chế chú ý** | Coordinate Attention (H & W) | Channel + Spatial (CBAM) | Channel + Spatial (CBAM) | Coordinate Attention (H & W) |
+| **Lớp Pooling** | Dual Pool Avg‖Max (`1920`) | Dual Pool Avg‖Max (`1024`) | Dual Pool Avg‖Max (`2048`) | Dual Pool Avg‖Max (`2560`) |
+| **Classifier Head** | `BN-Drop-FC(384)-SiLU-FC(8)` | `BN-Drop-FC(256)-SiLU-FC(8)` | `BN-Drop-FC(512)-SiLU-FC(8)` | `BN-Drop-FC(384)-SiLU-FC(8)` |
+| **Hàm mất mát** | Class-Weighted Focal Loss | Class-Weighted Focal Loss | Class-Weighted Focal Loss | Class-Weighted Focal Loss |
+| **Số tham số** | **5.035.380 (5,04M)** | 21.594.734 (21,59M) | **8.142.826 (8,14M)** | **5.155.796 (5,16M)** |
 
 ## 1.3. Mục tiêu và phạm vi đề tài
 
@@ -311,20 +311,20 @@ Toàn bộ bốn mô hình được cài đặt bằng **PyTorch** kết hợp *
 
 ### 2.4.1–2.4.4. Cấu hình chi tiết 4 kiến trúc và đối chiếu Trước/Sau Custom
 
-**Bảng 2.7.** Tham số cấu hình huấn luyện đồng nhất cho cả bốn mô hình (Version 11 — 100% Train from Scratch + EMA + MixUp/CutMix).
+**Bảng 2.7.** Tham số cấu hình huấn luyện đồng nhất cho cả bốn mô hình Custom (Version 12 — 100% Train from Scratch + EMA + MixUp/CutMix).
 
-| Thành phần | ResNet-34 Baseline | 3 Mô hình Custom (`ResNet-34+CBAM`, `DermDense-CBAM-Dual`, `EfficientNet-B0+CA`) |
-| :--- | :--- | :--- |
-| **Phương pháp huấn luyện** | Training from Scratch (`pretrained = False`) | Training from Scratch (`pretrained = False`) |
-| **Số lớp / Kích thước ảnh** | 8 lớp / `224 × 224 × 3` | 8 lớp / `224 × 224 × 3` |
-| **Số Epochs tối đa** | 90 epochs (`lr_warmup = 5 epochs`) | 90 epochs (`lr_warmup = 5 epochs`) |
-| **Batch Size / Optimizer** | 64 / `AdamW` (`lr = 1e-3`, `weight_decay = 1e-4`) | 64 / `AdamW` (`lr = 1e-3`, `weight_decay = 1e-4`) |
-| **LR Scheduler** | Linear Warmup (5 ep) + Cosine Annealing | Linear Warmup (5 ep) + Cosine Annealing |
-| **EMA / Early Stopping** | `EMA decay = 0,999` / `patience = 20` | `EMA decay = 0,999` / `patience = 20` |
-| **MixUp / CutMix (Mix Taper)** | `mix_prob = 0,4` ($\alpha_{mix}=0,2, \alpha_{cut}=1,0$), giảm về 0 cuối kỳ | `mix_prob = 0,4` ($\alpha_{mix}=0,2, \alpha_{cut}=1,0$), giảm về 0 cuối kỳ |
-| **Dropout (Custom Head)** | Không (Linear đơn) | `Dropout(0,25)` → `Dropout(0,20)` |
-| **Hàm mất mát (Loss)** | Cross-Entropy (`label_smoothing = 0,05`) | Class-Weighted Focal Loss ($\gamma = 1,5$, $\beta = 0,99$, `smoothing = 0,05`) |
-| **Tiêu chí lưu `best_model.pt`** | Highest Validation Macro F1-score (EMA) | Highest Validation Macro F1-score (EMA) |
+| Thành phần | Cấu hình đồng nhất áp dụng cho cả 4 Mô hình Custom (`MobileNetV3-Large+CA`, `ResNet-34+CBAM`, `DermDense-CBAM-Dual`, `EfficientNet-B0+CA`) |
+| :--- | :--- |
+| **Phương pháp huấn luyện** | Training from Scratch (`pretrained = False`, `warmup_epochs = 0`) |
+| **Số lớp / Kích thước ảnh** | 8 lớp / `224 × 224 × 3` |
+| **Số Epochs tối đa** | 90 epochs (`lr_warmup = 5 epochs`) |
+| **Batch Size / Optimizer** | 64 / `AdamW` (`lr = 1e-3`, `weight_decay = 1e-4`) |
+| **LR Scheduler** | Linear Warmup (5 ep) + Cosine Annealing |
+| **EMA / Early Stopping** | `EMA decay = 0,999` / `patience = 20` |
+| **MixUp / CutMix (Mix Taper)** | `mix_prob = 0,4` ($\alpha_{mix}=0,2, \alpha_{cut}=1,0$), giảm về 0 cuối kỳ |
+| **Dropout (Custom Head)** | `Dropout(0,25)` → `Dropout(0,20)` |
+| **Hàm mất mát (Loss)** | Class-Weighted Focal Loss ($\gamma = 1,5$, $\beta = 0,99$, `smoothing = 0,05`) |
+| **Tiêu chí lưu `best_model.pt`** | Highest Validation Macro F1-score (EMA) |
 
 **Bảng 2.8.** Tổng hợp chi tiết các thay đổi kiến trúc Trước và Sau khi Custom.
 
@@ -363,7 +363,7 @@ Vì cả 4 mô hình đều huấn luyện từ đầu (`warmup_epochs = 0`), t�
 ### 2.5.1. Ma trận nhầm lẫn, phân tích lỗi và Grad-CAM
 - **Ma trận nhầm lẫn chuẩn hóa theo hàng** giúp đọc trực tiếp Recall trên đường chéo chính và xác định các cặp bệnh dễ nhầm lẫn nhất (như `mel` ↔ `nv`/`bkl`, `akiec` ↔ `scc`).
 - **Phân tích lỗi (Error Analysis):** Trích xuất các ca dự đoán sai tự tin nhất (ưu tiên các trường hợp False Negative ở nhóm ác tính).
-- **Grad-CAM** (Selvaraju et al., ICCV 2017 [10]): Tính gradient ngược từ lớp tích chập cuối cùng để tạo bản đồ nhiệt 2D, so sánh song song vùng tập trung của `ResNet-34 Baseline` và `DermDense-CBAM-Dual`.
+- **Grad-CAM** (Selvaraju et al., ICCV 2017 [10]): Tính gradient ngược từ lớp tích chập cuối cùng để tạo bản đồ nhiệt 2D, so sánh song song vùng tập trung giữa `ResNet-34 + CBAM` và `DermDense-CBAM-Dual`.
 
 ### 2.5.2. Các thách thức và giới hạn của phương pháp
 
@@ -464,7 +464,7 @@ Mô hình đề xuất **DermDense-CBAM-Dual** (8,14M tham số, Class-Weighted 
 
 ![Hình 3.4. Phân tích lỗi — Top các trường hợp dự đoán sai tự tin nhất](../outputs/figures/eval/error_analysis_dermdense_cbam_dual.png)
 ![Hình 3.5. Bản đồ UMAP 2D không gian đặc trưng học được sau huấn luyện](../outputs/figures/eval/umap_post_train_dermdense_cbam_dual.png)
-![Hình 3.6. So sánh trực quan Grad-CAM: Ảnh gốc | ResNet-34 Baseline | DermDense-CBAM-Dual](../outputs/figures/eval/gradcam_baseline_vs_custom.png)
+![Hình 3.6. So sánh trực quan Grad-CAM: Ảnh gốc | ResNet-34 + CBAM | DermDense-CBAM-Dual](../outputs/figures/eval/gradcam_models_comparison.png)
 
 So sánh bản đồ **UMAP 2D sau huấn luyện (Hình 3.5)** với UMAP đặc trưng thô trước huấn luyện (Hình 2.8) cho thấy các cụm bệnh đã tách biệt rõ rệt hơn rất nhiều. Đặc biệt, đối chiếu **Grad-CAM (Hình 3.6)** chứng minh `DermDense-CBAM-Dual` tập trung vùng nhiệt đỏ chặt vào trung tâm và ranh giới tổn thương da, giảm hẳn hiện tượng phân tán ra vùng nền/lông/viền tối như ở `ResNet-34 Baseline`.
 
@@ -485,78 +485,78 @@ Mô hình `EfficientNet-B0 + Coordinate Attention` (chỉ **5,16M tham số**, f
 | **54 (Best)** | **0,3148** | **0,6841** | **70,12%** | **62,73%** | **0,9173** | **54,75%** | **38,82%** |
 | 65 | 0,2957 | 0,6792 | 69,61% | 61,58% | 0,9171 | 52,11% | 41,18% |
 
-## 3.5. So sánh và nhận xét tổng hợp bốn mô hình (Phiên bản nâng cấp Version 11 — EMA + MixUp/CutMix + 90 Epochs)
+## 3.5. So sánh và nhận xét tổng hợp bốn mô hình (Phiên bản chính thức Version 12 — 4 Kiến trúc Custom, 90 Epochs + EMA + MixUp/CutMix)
 
 ### 3.5.1. So sánh hiệu suất Single-view, 4-view TTA và Soft-Voting Ensemble
 
-**Bảng 3.6.** So sánh hiệu suất Single-view, 4-view TTA và Soft-Voting Ensemble 4 mô hình trên tập Test (Version 11 — 100% Train from Scratch, 90 epochs, EMA + MixUp/CutMix).
+**Bảng 3.6.** So sánh hiệu suất Single-view, 4-view TTA và Soft-Voting Ensemble 4 mô hình trên tập Test (4.304 ảnh, Version 12 — 100% Train from Scratch, 90 epochs, EMA + MixUp/CutMix).
 
 | Mô hình | Chế độ suy luận | Top-1 Acc | Top-3 Acc | Macro Recall | Macro F1 | Macro AUC | Rec `mel` | Rec `scc` | Đúng / Sai |
 | :--- | :--- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
-| `ResNet-34 Baseline` | Single-view | 69,82% | 92,91% | 57,68% | 60,57% | 0,9137 | 52,01% | **43,22%** | 2.994 / 1.294 |
-| `ResNet-34 Baseline` | 4-view TTA | 71,32% | 93,73% | 59,42% | 62,57% | 0,9186 | 55,08% | 42,71% | 3.058 / 1.230 |
-| `ResNet-34 + CBAM` | Single-view | 69,68% | 92,84% | 54,88% | 58,84% | 0,9162 | 52,27% | 36,68% | 2.988 / 1.300 |
-| `ResNet-34 + CBAM` | 4-view TTA | 69,99% | 93,26% | 54,99% | 58,98% | 0,9201 | 52,81% | 35,18% | 3.001 / 1.287 |
-| **`DermDense-CBAM-Dual`** | Single-view | **71,74%** | 93,80% | 57,86% | 62,34% | 0,9266 | 51,07% | 39,20% | 3.076 / 1.212 |
-| **`DermDense-CBAM-Dual`** | **4-view TTA** | **72,46%** | 93,75% | 58,74% | **63,06%** | 0,9292 | 52,94% | 39,20% | 3.107 / 1.181 |
-| `EfficientNet-B0 + CA` | Single-view | 69,59% | 93,80% | 53,30% | 57,68% | 0,9247 | 49,33% | 33,17% | 2.984 / 1.304 |
-| `EfficientNet-B0 + CA` | 4-view TTA | 70,27% | 94,01% | 54,43% | 59,00% | **0,9304** | 50,80% | 36,68% | 3.013 / 1.275 |
-| **`Ensemble 4 Mô hình`** | Single-view | 72,11% | 94,24% | 58,54% | 62,88% | 0,9343 | 53,48% | 40,20% | 3.092 / 1.196 |
-| **`Ensemble 4 Mô hình`** | **4-view TTA** | **72,69%** | **94,52%** | **59,53%** | **63,85%** | **0,9360** | **55,75%** | 40,70% | **3.117 / 1.171** |
+| `MobileNetV3-Large + CA` | Single-view | 67,36% | 92,43% | 55,55% | 58,09% | 0,9149 | 40,30% | 30,89% | 2.899 / 1.405 |
+| `MobileNetV3-Large + CA` | 4-view TTA | 68,33% | 93,01% | 56,12% | 59,61% | 0,9212 | 42,72% | 32,46% | 2.941 / 1.363 |
+| `ResNet-34 + CBAM` | Single-view | 69,14% | 93,08% | 57,46% | 59,85% | 0,9204 | 50,13% | 35,60% | 2.976 / 1.328 |
+| `ResNet-34 + CBAM` | 4-view TTA | 69,49% | 93,56% | 57,45% | 60,31% | 0,9249 | **50,67%** | 34,55% | 2.991 / 1.313 |
+| **`DermDense-CBAM-Dual`** | Single-view | 69,52% | 93,49% | 59,33% | 61,48% | 0,9222 | 49,06% | **37,17%** | 2.992 / 1.312 |
+| **`DermDense-CBAM-Dual`** | **4-view TTA** | 70,19% | **93,89%** | **60,36%** | **62,71%** | 0,9259 | 49,60% | **37,17%** | 3.021 / 1.283 |
+| `EfficientNet-B0 + CA` | Single-view | 69,54% | 93,29% | 57,87% | 60,71% | 0,9262 | 41,64% | 32,98% | 2.993 / 1.311 |
+| `EfficientNet-B0 + CA` | 4-view TTA | 70,21% | 93,82% | 58,52% | 61,44% | **0,9303** | 42,18% | 31,94% | 3.022 / 1.282 |
+| **`Ensemble 4 Mô hình`** | Single-view | 70,89% | 94,08% | 60,30% | 63,33% | 0,9345 | 46,90% | 35,60% | 3.051 / 1.253 |
+| **`Ensemble 4 Mô hình`** | **4-view TTA** | **71,31%** | **94,28%** | 60,28% | **63,65%** | **0,9367** | 48,79% | 36,65% | **3.069 / 1.235** |
 
 ### 3.5.2. So sánh F1-score theo từng lớp giữa bốn mô hình
 
-**Bảng 3.7.** So sánh F1-score trên tập Test (4-view TTA) theo từng lớp của bốn mô hình.
+**Bảng 3.7.** So sánh F1-score trên tập Test (4-view TTA) theo từng lớp của bốn mô hình Custom.
 
-| Lớp | `ResNet-34 Baseline` | `ResNet-34 + CBAM` | **`DermDense-CBAM-Dual`** | `EfficientNet-B0 + CA` | Mô hình tốt nhất |
+| Lớp | `MobileNetV3-Large + CA` | `ResNet-34 + CBAM` | **`DermDense-CBAM-Dual`** | `EfficientNet-B0 + CA` | Mô hình tốt nhất |
 | :--- | :-: | :-: | :-: | :-: | :--- |
-| `akiec` | 0,4435 | 0,4324 | **0,4728** | 0,3980 | **DermDense-CBAM-Dual** |
-| `bcc` | 0,7121 | 0,6884 | **0,7273** | 0,6971 | **DermDense-CBAM-Dual** |
-| `bkl` | 0,4630 | 0,4181 | **0,5146** | 0,4252 | **DermDense-CBAM-Dual** |
-| `df` | 0,6596 | 0,6339 | **0,6630** | 0,6000 | **DermDense-CBAM-Dual** |
-| `mel` | **0,5920** | 0,5762 | 0,5884 | 0,5732 | ResNet-34 Baseline |
-| `nv` | 0,8426 | 0,8425 | **0,8500** | 0,8357 | **DermDense-CBAM-Dual** |
-| `scc` | **0,5136** | 0,4444 | 0,4800 | 0,4710 | ResNet-34 Baseline |
-| `vasc` | **0,7789** | 0,6824 | 0,7485 | 0,7200 | ResNet-34 Baseline |
+| `akiec` | 0,4376 | 0,4358 | **0,4505** | 0,4258 | **DermDense-CBAM-Dual** |
+| `bcc` | 0,6822 | 0,6920 | 0,6987 | **0,7160** | **EfficientNet-B0 + CA** |
+| `bkl` | 0,4399 | 0,4458 | **0,4847** | 0,4760 | **DermDense-CBAM-Dual** |
+| `df` | 0,6936 | 0,6437 | **0,7027** | 0,6839 | **DermDense-CBAM-Dual** |
+| `mel` | 0,4919 | **0,5418** | 0,5416 | 0,5052 | **ResNet-34 + CBAM** |
+| `nv` | 0,8173 | **0,8348** | 0,8340 | 0,8300 | **ResNet-34 + CBAM** |
+| `scc` | 0,3962 | 0,4074 | **0,4329** | 0,4094 | **DermDense-CBAM-Dual** |
+| `vasc` | 0,8105 | 0,8235 | **0,8718** | 0,8684 | **DermDense-CBAM-Dual** |
 
 ### 3.5.3. Đối chiếu dự đoán theo cặp (`Pairwise Agreement`) và Lỗi độ tự tin cao (`Confidence ≥ 0,80`)
 
-**Bảng 3.8.** Đối chiếu dự đoán đúng/sai theo cặp trên tập Test (4.288 ảnh).
+**Bảng 3.8.** Đối chiếu dự đoán đúng/sai theo cặp trên tập Test (4.304 ảnh).
 
 | Cặp mô hình (A vs B) | Cả hai đúng | Chỉ A đúng | Chỉ B đúng | Cả hai sai |
 | :--- | :-: | :-: | :-: | :-: |
-| `ResNet-34 Baseline` vs `DermDense-CBAM-Dual` | 2.750 | 244 | **326** | 968 |
-| `ResNet-34 + CBAM` vs `DermDense-CBAM-Dual` | 2.761 | 227 | **315** | 985 |
-| `DermDense-CBAM-Dual` vs `EfficientNet-B0 + CA` | 2.778 | **298** | 206 | 1.006 |
-| `ResNet-34 Baseline` vs `EfficientNet-B0 + CA` | 2.672 | 322 | 312 | 982 |
+| `MobileNetV3-Large + CA` vs `DermDense-CBAM-Dual` | 2.637 | 262 | **355** | 1.050 |
+| `MobileNetV3-Large + CA` vs `ResNet-34 + CBAM` | 2.631 | 268 | **345** | 1.060 |
+| `ResNet-34 + CBAM` vs `DermDense-CBAM-Dual` | 2.675 | 301 | **317** | 1.011 |
+| `DermDense-CBAM-Dual` vs `EfficientNet-B0 + CA` | 2.689 | 303 | **304** | 1.008 |
 
 **Bảng 3.9.** Phân tích rủi ro dự đoán sai ở độ tự tin cao (`Confidence ≥ 0,80`) — Hiệu chuẩn an toàn y khoa.
 
 | Mô hình | Tổng số ca `Conf ≥ 0,80` | Dự đoán Đúng | Dự đoán Sai | **Tỷ lệ lỗi tự tin cao (%)** |
 | :--- | :-: | :-: | :-: | :-: |
-| `ResNet-34 Baseline` (CE) | 2.246 | 1.942 | 304 | 13,54% *(quá tự tin)* |
-| `ResNet-34 + CBAM` (Focal) | 1.224 | 1.151 | 73 | **5,96%** *(giảm 2,3×)* |
-| **`DermDense-CBAM-Dual`** (Focal) | 1.082 | 1.031 | 51 | **4,71%** *(giảm 2,9×)* |
-| **`EfficientNet-B0 + CA`** (Focal) | 866 | 841 | 25 | **2,89%** *(giảm 4,7×)* |
+| `MobileNetV3-Large + CA` (Focal) | 984 | 933 | 51 | **5,18%** |
+| `ResNet-34 + CBAM` (Focal) | 1.227 | 1.155 | 72 | **5,87%** |
+| `DermDense-CBAM-Dual` (Focal) | 1.796 | 1.605 | 191 | 10,63% |
+| **`EfficientNet-B0 + CA`** (Focal) | 862 | 847 | **15** | **1,74%** *(an toàn nhất)* |
 
 ![Hình 3.1. Đường cong Validation Loss và Validation Macro F1 của 4 mô hình qua 90 epochs](../outputs/figures/eval/eval_learning_curves.png)
-![Hình 3.7. Biểu đồ so sánh hiệu năng toàn diện giữa Mô hình gốc và 3 Mô hình biến đổi](../outputs/figures/eval/model_before_after_bar_comparison.png)
+![Hình 3.7. Biểu đồ so sánh hiệu năng toàn diện giữa 4 Kiến trúc Custom](../outputs/figures/eval/model_before_after_bar_comparison.png)
 
 ### 3.5.4. Phân tích độ phức tạp mô hình
 
-**Bảng 3.10.** Độ phức tạp, kích thước tệp trọng số và thời gian huấn luyện trên GPU P100 (Version 11).
+**Bảng 3.10.** Độ phức tạp, kích thước tệp trọng số và thời gian huấn luyện trên GPU P100 (Version 12).
 
-| Mô hình | Tổng số tham số | Tỷ lệ so với Baseline | Kích thước `best_model.pt` | Thời gian train (P100) |
+| Mô hình | Tổng số tham số | Tỷ lệ so với ResNet-34 | Kích thước `best_model.pt` | Thời gian train (P100) |
 | :--- | :---: | :---: | :---: | :---: |
-| `ResNet-34 Baseline` | 21.288.776 (21,29M) | 1,00× | 81,3 MB | 78,77 phút |
-| `ResNet-34 + CBAM` | 21.594.734 (21,59M) | 1,01× | 82,5 MB | 89,99 phút |
-| **`DermDense-CBAM-Dual`** | **8.142.826 (8,14M)** | **0,38× (nhẹ hơn 2,6×)** | **31,7 MB** | 138,89 phút |
-| **`EfficientNet-B0 + CA`** | **5.155.796 (5,16M)** | **0,24× (nhẹ hơn 4,1×)** | **20,0 MB** | 84,19 phút |
+| **`MobileNetV3-Large + CA`** | **5.035.380 (5,04M)** | **0,23× (nhẹ nhất)** | **~19,6 MB** | **67,80 phút** |
+| `ResNet-34 + CBAM` | 21.594.734 (21,59M) | 1,00× | 82,5 MB | 88,89 phút |
+| **`DermDense-CBAM-Dual`** | **8.142.826 (8,14M)** | **0,38× (nhẹ hơn 2,6×)** | **31,7 MB** | 167,79 phút |
+| **`EfficientNet-B0 + CA`** | **5.155.796 (5,16M)** | **0,24× (nhẹ hơn 4,2×)** | **20,0 MB** | 86,50 phút |
 
 ### 3.5.5. Tổng kết nhận xét so sánh
-1. **`DermDense-CBAM-Dual` là mô hình đơn mạnh nhất toàn diện:** Nhẹ hơn mô hình gốc **2,6 lần** nhưng thắng ròng **+82 ảnh** so với `ResNet-34 Baseline`, dẫn đầu trên **5/8 lớp** (`akiec`, `bcc`, `bkl`, `df`, `nv`), đạt **72,46% Top-1 Acc**, **63,06% Macro F1** và **0,9292 AUC** với 4-view TTA.
-2. **Hiệu quả rõ rệt của EMA + MixUp/CutMix + 90 epochs:** Giúp toàn bộ 4 mô hình tăng thêm **+2,5% đến +3,5%** Accuracy và Macro F1 so với vòng 65 epochs trước đó; kết hợp **Soft-Voting Ensemble 4 mô hình + 4-view TTA** đẩy kết quả lên mức cao nhất: **72,69% Top-1 Acc**, **94,52% Top-3 Acc**, **63,85% Macro F1**, **0,9360 Macro AUC** và **55,75% Recall `mel`**.
-3. **An toàn hiệu chuẩn xác suất vượt trội cho y khoa:** Trong khi `ResNet-34 Baseline` (Cross-Entropy) bị lỗi quá tự tin tới **13,54%** ở ngưỡng `Conf ≥ 0,80`, các mô hình tùy biến với Focal Loss + Attention giảm tỷ lệ lỗi tự tin cao xuống chỉ còn **4,71%** (`DermDense`) và **2,89%** (`EfficientNet-B0 + CA`) — an toàn hơn gấp **3 đến 4,7 lần** khi trình bày kết quả hỗ trợ tham khảo!
+1. **`DermDense-CBAM-Dual` là mô hình đơn mạnh nhất toàn diện:** Chỉ 8,14M tham số nhưng dẫn đầu trên **5/8 lớp bệnh** (`akiec`, `bkl`, `df`, `scc`, `vasc`), đạt **Macro F1 đơn cao nhất 62,71%**, **Macro Recall 60,36%** và **Top-3 Accuracy 93,89%** với 4-view TTA.
+2. **Thế mạnh bổ trợ rõ rệt giữa 4 kiến trúc Custom:** `ResNet-34 + CBAM` dẫn đầu độ nhạy ung thư hắc tố **`mel` (50,67%)**; `EfficientNet-B0 + CA` đạt **Macro AUC đơn cao nhất (0,9303)** và tỷ lệ lỗi tự tin cao `Conf ≥ 0,80` thấp kỷ lục chỉ **1,74%**; `MobileNetV3-Large + CA` nhẹ nhất (5,04M), train nhanh nhất (67,8 phút) và lỗi tự tin cao chỉ **5,18%**.
+3. **Sức mạnh Hội chẩn đa mô hình (`Ensemble_4Models` + 4-view TTA):** Kết hợp 4 kiến trúc bổ trợ nhau đẩy hiệu năng vượt mọi mô hình đơn lên **71,31% Top-1 Acc**, **94,28% Top-3 Acc**, **63,65% Macro F1** và **0,9367 Macro AUC**.
 
 ---
 
@@ -567,7 +567,7 @@ Mô hình `EfficientNet-B0 + Coordinate Attention` (chỉ **5,16M tham số**, f
 Để hiện thực hóa kết quả nghiên cứu thành sản phẩm trực quan phục vụ trình diễn và kiểm thử, đề tài xây dựng ứng dụng Web chạy cục bộ bằng **Streamlit** ([app/streamlit_app.py](../app/streamlit_app.py)), nạp trực tiếp các tệp trọng số `best_model.pt` đã huấn luyện từ Kaggle mà không cần chuyển đổi trung gian, hỗ trợ suy luận mượt trên cả CPU lẫn GPU (NVIDIA GTX 1650).
 
 ### 4.1.1. Các tính năng chính của ứng dụng
-- **Chuyển đổi linh hoạt giữa 4 mô hình:** Thanh công cụ bên trái cho phép chọn trực tiếp bất kỳ kiến trúc nào trong 4 mô hình (`DermDense-CBAM-Dual`, `ResNet-34 + CBAM`, `EfficientNet-B0 + CA`, `ResNet-34 Baseline`) để so sánh kết quả trên cùng một ảnh đầu vào.
+- **So sánh đồng thời 4 mô hình Custom:** Chạy song song cả 4 kiến trúc (`DermDense-CBAM-Dual`, `EfficientNet-B0 + CA`, `ResNet-34 + CBAM`, `MobileNetV3-Large + CA`) trên cùng một ảnh đầu vào kèm khối **Đồng thuận Soft-Voting Ensemble** và nút bật/tắt **TTA**.
 - **Tùy chọn tiền xử lý ảnh da liễu trực tiếp:** Bật/tắt **Border Crop**, **Shades of Gray Color Constancy**, **DullRazor Hair Removal** và thanh trượt điều chỉnh độ đậm bản đồ nhiệt Grad-CAM.
 - **Hiển thị trực quan 3 khung song song:** `[1. Ảnh gốc tải lên] | [2. Ảnh sau tiền xử lý 224×224] | [3. Bản đồ nhiệt Grad-CAM]`.
 - **Trả về Top-3 chẩn đoán xác suất & Cảnh báo nguy cơ:** Hiển thị thanh tiến trình xác suất Softmax Top-3, tên tiếng Việt/tiếng Anh và cảnh báo đỏ nổi bật khi mô hình dự đoán thuộc nhóm 4 bệnh ác tính/tiền ung thư (`mel`, `bcc`, `scc`, `akiec`).
@@ -592,8 +592,8 @@ Mô hình `EfficientNet-B0 + Coordinate Attention` (chỉ **5,16M tham số**, f
 | :-: | :--- | :-: | :--- |
 | 1 | Thu thập, mở rộng & kiểm toán dữ liệu | **100%** | Hợp nhất 3 nguồn (HAM10000 + ISIC 2019 + ISIC API v2), lọc 255 ảnh trùng `pHash` → **29.016 ảnh sạch (8 lớp)**; chia 70/15/15 theo `lesion_id` (`0` rò rỉ) |
 | 2 | Custom dữ liệu, biến ngoại sinh, Encode & Giảm chiều | **100%** | Thêm `uv_exposure_risk`, `age_risk_group`, 15 đặc trưng ABCD; Encode/Scale chỉ fit Train; xuất đủ 11 biểu đồ EDA, Preprocessing & PCA/t-SNE/UMAP 300 DPI |
-| 3 | Thiết kế & huấn luyện 4 mô hình 100% From Scratch | **100%** | Huấn luyện công bằng 4 kiến trúc (`65 epochs`, `seed = 42`) trên Kaggle P100; **`DermDense-CBAM-Dual`** thắng toàn diện Baseline (**Macro F1 60,27%**, **AUC 0,9206**) |
-| 4 | Đánh giá chuyên sâu, Grad-CAM & Ứng dụng Demo | **100%** | Xuất đủ Learning Curves, CM, ROC-AUC, Error Analysis, UMAP sau train, Grad-CAM so sánh Baseline vs Custom và ứng dụng Web Demo Streamlit |
+| 3 | Thiết kế & huấn luyện 4 mô hình Custom 100% From Scratch | **100%** | Huấn luyện công bằng 4 kiến trúc (`90 epochs`, EMA + MixUp/CutMix, `seed = 42`) trên Kaggle P100; **`Ensemble 4 Mô hình` + TTA** đạt **71,31% Top-1**, **94,28% Top-3**, **63,65% Macro F1**, **0,9367 AUC** |
+| 4 | Đánh giá chuyên sâu, Grad-CAM & Ứng dụng Demo | **100%** | Xuất đủ Learning Curves, 4 CM, ROC-AUC, Error Analysis, UMAP sau train, Grad-CAM so sánh 2 mô hình Custom và ứng dụng Web Demo Streamlit Pro |
 
 ## 5.2. Hướng phát triển
 

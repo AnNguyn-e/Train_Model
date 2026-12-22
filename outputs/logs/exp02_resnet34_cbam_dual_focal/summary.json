@@ -19,7 +19,7 @@
   "use_amp": true,
   "total_params": 21594734,
   "trainable_params": 21594734,
-  "best_epoch": 69,
-  "best_val_macro_f1": 0.6393147912120083,
-  "train_time_min": 89.99
+  "best_epoch": 74,
+  "best_val_macro_f1": 0.6116657043161358,
+  "train_time_min": 88.89
 }

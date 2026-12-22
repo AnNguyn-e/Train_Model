@@ -1,5 +1,5 @@
 Model,Conf_Ge_0.80_Total,Correct,Wrong,Error_Rate_Pct
-resnet34_baseline,2246,1942,304,13.54
-resnet34_cbam,1224,1151,73,5.96
-dermdense_cbam_dual,1082,1031,51,4.71
-efficientnet_b0_ca,866,841,25,2.89
+mobilenetv3_large_ca,984,933,51,5.18
+resnet34_cbam,1227,1155,72,5.87
+dermdense_cbam_dual,1796,1605,191,10.63
+efficientnet_b0_ca,862,847,15,1.74

@@ -1,7 +1,7 @@
 Pair,Both_Correct,Only_A_Correct,Only_B_Correct,Both_Wrong
-resnet34_baseline vs resnet34_cbam,2689,305,299,995
-resnet34_baseline vs dermdense_cbam_dual,2750,244,326,968
-resnet34_baseline vs efficientnet_b0_ca,2672,322,312,982
-resnet34_cbam vs dermdense_cbam_dual,2761,227,315,985
-resnet34_cbam vs efficientnet_b0_ca,2687,301,297,1003
-dermdense_cbam_dual vs efficientnet_b0_ca,2778,298,206,1006
+mobilenetv3_large_ca vs resnet34_cbam,2631,268,345,1060
+mobilenetv3_large_ca vs dermdense_cbam_dual,2637,262,355,1050
+mobilenetv3_large_ca vs efficientnet_b0_ca,2671,228,322,1083
+resnet34_cbam vs dermdense_cbam_dual,2675,301,317,1011
+resnet34_cbam vs efficientnet_b0_ca,2672,304,321,1007
+dermdense_cbam_dual vs efficientnet_b0_ca,2689,303,304,1008

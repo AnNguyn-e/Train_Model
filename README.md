@@ -93,26 +93,28 @@ flowchart TD
 
 ## 5. Thiết kế 4 Mô hình, Huấn luyện 100% From Scratch & Kết quả Thực nghiệm
 
-Cả 4 mô hình được huấn luyện **hoàn toàn từ đầu (`pretrained=False`, `warmup_epochs=0`)** trong cùng một khung huấn luyện công bằng (`src/engine/trainer.py`: cùng split `70/15/15`, cùng `IMG_SIZE=224`, cùng `seed=42`, cùng `65 epochs`, `AdamW lr=1e-3`, `CosineAnnealingLR`, `AMP FP16`), lưu trọng số tốt nhất theo **Validation Macro F1-score**:
+Cả 4 mô hình Custom đều được huấn luyện **hoàn toàn từ đầu (`pretrained=False`, `warmup_epochs=0`)** trong cùng một khung huấn luyện công bằng (`src/engine/trainer.py`: cùng split `70/15/15` theo `lesion_id`, cùng `IMG_SIZE=224`, cùng `seed=42`, `90 epochs`, `AdamW lr=1e-3`, `Linear Warmup 5 ep + CosineAnnealingLR`, `ModelEMA decay=0.999`, `MixUp/CutMix + Mix Taper`, `AMP FP16`), lưu trọng số tốt nhất theo **Validation Macro F1-score**:
 
-- **`resnet34_baseline` (Mô hình gốc):** `ResNet-34` nguyên bản + Cross-Entropy chuẩn.
-- **`resnet34_cbam` (Biến đổi 1-đối-1 trên ResNet-34):** Chèn **Multi-stage CBAM** (`layer2/3/4`) + **Dual Pooling** (`Avg ‖ Max`) + **Custom Classifier Head** (`BN → Dropout(0.25) → Linear → SiLU → BN → Dropout → Linear`) + **Class-Weighted Focal Loss** (`gamma=1.5`, *Effective Number* `beta=0.99`).
+- **`mobilenetv3_large_ca` (Mô hình siêu nhẹ):** `MobileNetV3-Large` + **Coordinate Attention** + **Dual Pooling** + **Custom Classifier Head** + **Class-Weighted Focal Loss** (`5.04M` tham số).
+- **`resnet34_cbam` (Kiến trúc dư chống nhiễu):** `ResNet-34` + **Multi-stage CBAM** (`layer2/3/4`) + **Dual Pooling** (`Avg ‖ Max`) + **Custom Classifier Head** + **Class-Weighted Focal Loss** (`gamma=1.5`, *Effective Number* `beta=0.99`).
 - **`dermdense_cbam_dual` (Mô hình đề xuất chủ lực):** `DenseNet-121` + **CBAM** + **Dual Pooling** + **Custom Head** + **Focal Loss**.
 - **`efficientnet_b0_ca` (Mô hình nhẹ cho Demo):** `EfficientNet-B0` + **Coordinate Attention** + **Dual Pooling** + **Custom Head** + **Focal Loss**.
 
-### Kết quả Thực nghiệm Chính (Version 11 — 100% Train From Scratch, 90 Epochs, EMA + MixUp/CutMix + 4-view TTA)
+### Kết quả Thực nghiệm Chính (Version 12 — 100% Train From Scratch, 90 Epochs, EMA + MixUp/CutMix + 4-view TTA)
 
 | Mô hình | Params | Chế độ | Top-1 Acc | Top-3 Acc | Macro F1 | Macro AUC | Rec `mel` | Lỗi `Conf≥0.8` |
 | :--- | :---: | :--- | :-: | :-: | :-: | :-: | :-: | :-: |
-| `resnet34_baseline` *(Gốc, CE)* | 21.29M | Single / TTA | 69.82% / 71.32% | 93.73% | 60.57% / 62.57% | 0.9186 | 55.08% | 13.54% |
-| `resnet34_cbam` *(Custom ResNet)* | 21.59M | Single / TTA | 69.68% / 69.99% | 93.26% | 58.84% / 58.98% | 0.9201 | 52.81% | **5.96%** |
-| **`dermdense_cbam_dual`** *(Đề xuất)* | **8.14M** | Single / TTA | **71.74% / 72.46%** | 93.80% | **62.34% / 63.06%** | 0.9292 | 52.94% | **4.71%** |
-| **`efficientnet_b0_ca`** *(Nhẹ 20MB)* | **5.16M** | Single / TTA | 69.59% / 70.27% | 94.01% | 57.68% / 59.00% | **0.9304** | 50.80% | **2.89%** |
-| **`Ensemble 4 Mô hình`** | — | **4-view TTA** | **72.69%** | **94.52%** | **63.85%** | **0.9360** | **55.75%** | — |
+| `mobilenetv3_large_ca` *(Siêu nhẹ)* | **5.04M** | Single / TTA | 67.36% / 68.33% | 93.01% | 58.09% / 59.61% | 0.9212 | 42.72% | **5.18%** |
+| `resnet34_cbam` *(Custom ResNet)* | 21.59M | Single / TTA | 69.14% / 69.49% | 93.56% | 59.85% / 60.31% | 0.9249 | **50.67%** | **5.87%** |
+| **`dermdense_cbam_dual`** *(Đề xuất)* | **8.14M** | Single / TTA | **69.52% / 70.19%** | **93.89%** | **61.48% / 62.71%** | 0.9259 | 49.60% | 10.63% |
+| **`efficientnet_b0_ca`** *(Nhẹ 20MB)* | **5.16M** | Single / TTA | **69.54% / 70.21%** | 93.82% | 60.71% / 61.44% | **0.9303** | 42.18% | **1.74%** |
+| 🏆 **`Ensemble 4 Mô hình`** | — | **4-view TTA** | **71.31%** | **94.28%** | **63.65%** | **0.9367** | 48.79% | — |
 
-- **`DermDense-CBAM-Dual`** (nhẹ hơn Baseline **2.6 lần**) dẫn đầu **5/8 lớp**, đạt **72.46% Top-1 Acc**, **63.06% Macro F1**, **0.9292 AUC** với TTA và thắng ròng **+82 ảnh** so với `ResNet-34 Baseline`.
-- **Soft-Voting Ensemble 4 mô hình + 4-view TTA** đạt **72.69% Top-1 Acc**, **94.52% Top-3 Acc**, **63.85% Macro F1**, **0.9360 Macro AUC** và **55.75% Recall `mel`**.
-- **An toàn hiệu chuẩn y khoa (`Conf ≥ 0.80`):** Các mô hình tùy biến giảm lỗi dự đoán sai tự tin cao xuống thấp hơn **2.3–4.7 lần** so với Baseline (`13.54%` → `4.71%` ở `DermDense` và `2.89%` ở `EfficientNet-B0 + CA`).
+- **`DermDense-CBAM-Dual`** dẫn đầu **5/8 lớp bệnh** (`akiec`, `bkl`, `df`, `scc`, `vasc`), đạt **Macro F1 đơn cao nhất 62.71%** và **Top-3 Acc 93.89%** với 4-view TTA.
+- **`ResNet-34 + CBAM`** đạt **Recall lớp Ung thư hắc tố `mel` cao nhất (50.67%)** và dẫn đầu F1 trên `mel` & `nv`.
+- **`EfficientNet-B0 + CA`** (5.16M) đạt **Macro AUC đơn cao nhất (0.9303)** và tỷ lệ lỗi tự tin cao `Conf ≥ 0.80` thấp kỷ lục chỉ **1.74%** (15/862 sai).
+- **`MobileNetV3-Large + CA`** (5.04M) nhẹ nhất, train nhanh nhất (**67.8 phút** trên P100) với tỷ lệ lỗi tự tin cao chỉ **5.18%**.
+- **Soft-Voting Ensemble 4 mô hình + 4-view TTA** đạt **71.31% Top-1 Acc**, **94.28% Top-3 Acc**, **63.65% Macro F1** và **0.9367 Macro AUC**.
 
 ---
 
@@ -145,7 +147,7 @@ Train_Model/
 │   │   └── trainer.py                         # Khung huấn luyện chung (AMP FP16, CosineLR, lưu theo Macro F1)
 │   ├── evaluation/
 │   │   ├── metrics_plots.py                   # Learning Curves, CM, ROC-AUC, Error Analysis, UMAP sau train
-│   │   └── gradcam_vis.py                     # Grad-CAM thuần PyTorch + so sánh Baseline vs Custom
+│   │   └── gradcam_vis.py                     # Grad-CAM thuần PyTorch + so sánh trực quan giữa các mô hình Custom
 │   └── visualization/
 │       └── eda_plots.py                       # Bộ biểu đồ EDA 300 DPI + PCA / t-SNE / UMAP
 ├── scripts/

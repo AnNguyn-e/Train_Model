@@ -129,3 +129,12 @@
     - Đã tải đủ 45 file Version 11, tái sinh báo cáo Word `docs/Bao_Cao_Hoc_Phan_Benh_Ve_Da.docx`, cập nhật `README.md`, `memory.md` và đẩy lên GitHub.
   - Theo dõi quá trình chạy của Notebook trên Kaggle (`kaggle kernels status nguyenan1512/skin-lesion-8-class-isic-pipeline`), tải output (`model_comparison.csv`, biểu đồ 300 DPI, `best_model.pt`) về để phân tích kết quả, tinh chỉnh và chạy Demo Streamlit.
 
+
+### Version 12 (4 Custom Models — MobileNetV3-Large + CA thay thế ResNet-34 Baseline, 90 Epochs + EMA + MixUp/CutMix + 4-view TTA)
+- **Thay đổi kiến trúc:** Loại bỏ hoàn toàn `ResNet-34 Baseline` khỏi code, Web Demo và báo cáo; thay thế bằng `MobileNetV3-Large + Coordinate Attention + Dual Pooling` (`mobilenetv3_large_ca`, 5.04M params).
+- **Kết quả chính trên tập Test (4.304 ảnh, 100% Train from Scratch):**
+  - `mobilenetv3_large_ca` (5.04M): Single Acc `67.36%`, Macro F1 `58.09%`, AUC `0.9149` | 4-view TTA Acc `68.33%`, Macro F1 `59.61%`, AUC `0.9212` | `Conf>=0.80` error: **`5.18%`**.
+  - `resnet34_cbam` (21.59M): Single Acc `69.14%`, Macro F1 `59.85%`, AUC `0.9204` | 4-view TTA Acc `69.49%`, Macro F1 `60.31%`, AUC `0.9249`, **Rec `mel` `50.67%`** | `Conf>=0.80` error: **`5.87%`**.
+  - **`dermdense_cbam_dual` (8.14M — Best Single):** Single Acc `69.52%`, Macro F1 **`61.48%`**, AUC `0.9222` | 4-view TTA Acc `70.19%`, Top-3 `93.89%`, Macro F1 **`62.71%`**, AUC `0.9259` | Best F1 on **5/8 classes**.
+  - `efficientnet_b0_ca` (5.16M): Single Acc `69.54%`, Macro F1 `60.71%`, AUC `0.9262` | 4-view TTA Acc `70.21%`, Macro F1 `61.44%`, **AUC `0.9303`** | `Conf>=0.80` error: **`1.74%`** (15/862).
+  - 🏆 **`Ensemble_4Models` (Soft-Voting + 4-view TTA):** Top-1 Acc **`71.31%`**, Top-3 Acc **`94.28%`**, Macro F1 **`63.65%`**, **Macro AUC `0.9367`**.

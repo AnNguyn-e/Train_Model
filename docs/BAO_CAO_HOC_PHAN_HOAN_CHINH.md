@@ -381,7 +381,7 @@ Vì cả 4 mô hình đều huấn luyện từ đầu (`warmup_epochs = 0`), t�
 
 # CHƯƠNG 3: THỰC NGHIỆM VÀ ĐÁNH GIÁ KẾT QUẢ
 
-Toàn bộ kết quả trong Chương 3 được trích xuất trực tiếp từ phiên thực nghiệm **Version 10** chạy trên **Kaggle GPU NVIDIA Tesla P100** (100% Train from Scratch, 65 epochs, `batch_size = 64`, `seed = 42`, tập Test độc lập gồm **4.334 ảnh**).
+Toàn bộ kết quả trong Chương 3 được trích xuất trực tiếp từ phiên thực nghiệm chính thức **Version 12** chạy trên **Kaggle GPU NVIDIA Tesla P100** (100% Train from Scratch, 90 epochs, EMA `decay = 0,999`, MixUp/CutMix + Mix Taper, `batch_size = 64`, `seed = 42`, tập Test độc lập gồm **4.304 ảnh**).
 
 ## 3.1. Thực nghiệm 1: MobileNetV3-Large + Coordinate Attention (Mô hình siêu nhẹ)
 
@@ -401,63 +401,60 @@ Mô hình `MobileNetV3-Large + Coordinate Attention` (**5,04M tham số**, nhẹ
 
 **Nhận xét:** `MobileNetV3-Large + CA` hội tụ rất nhanh với kích thước gọn nhẹ nhất (~19,6 MB), phù hợp triển khai di động/web thời gian thực và vẫn giữ hiệu chuẩn an toàn cao (`Conf ≥ 0,80` chỉ sai 5,18%).
 
-## 3.2. Thực nghiệm 2: ResNet-34 + CBAM + Dual Pooling (Tùy biến 1-đối-1)
+## 3.2. Thực nghiệm 2: ResNet-34 + CBAM + Dual Pooling
 
-Mô hình `ResNet-34 + CBAM + DualPool` (21,59M tham số, Class-Weighted Focal Loss) đạt đỉnh Validation Macro F1 tại **Epoch 74** (Version 12, 88,89 phút trên P100). Trên tập Test, mô hình đạt **Test Accuracy 69,14%** (TTA: **69,49%**), **Test Macro AUC 0,9204** (TTA: **0,9249**) và đặc biệt đạt **Recall ung thư hắc tố `mel` cao nhất trong cả bốn mô hình: 50,13% (TTA: 50,67%)**.
+Mô hình `ResNet-34 + CBAM + DualPool` (21,59M tham số, Class-Weighted Focal Loss) hoàn tất **90 epochs** trong **88,89 phút** trên GPU P100, đạt đỉnh **Validation Macro F1 = 61,17%** tại **Epoch 74**. Trên tập Test độc lập, mô hình đạt **Test Accuracy 69,14%** (TTA: **69,49%**), **Test Macro F1 59,85%** (TTA: **60,31%**), **Test Macro AUC 0,9204** (TTA: **0,9249**) và đặc biệt đạt **Recall ung thư hắc tố `mel` cao nhất trong cả bốn mô hình: 50,13% (TTA: 50,67%)**.
 
-**Bảng 3.2.** Các mốc hội tụ huấn luyện của ResNet-34 + CBAM + DualPool (`exp02_resnet34_cbam_dual_focal`).
+**Bảng 3.2.** Các mốc hội tụ huấn luyện của ResNet-34 + CBAM + DualPool (`exp02_resnet34_cbam_dual_focal` — Version 12, 90 epochs).
 
 | Epoch | Train Loss | Val Loss | Val Acc | Val Macro F1 | Val AUC | Val Recall (`mel`) | Val Recall (`scc`) |
 | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
-| 1 | 1,1206 | 0,9127 | 55,37% | 28,21% | 0,8142 | 47,49% | 7,65% |
-| 5 | 0,8044 | 0,7555 | 60,89% | 36,65% | 0,8714 | 45,65% | 8,82% |
-| 10 | 0,7049 | 0,6780 | 64,39% | 49,03% | 0,8936 | 46,70% | 18,82% |
-| 20 | 0,5825 | 0,6242 | 66,43% | 55,29% | 0,9097 | 56,86% | 34,71% |
-| 30 | 0,4971 | 0,6271 | 68,03% | 55,73% | 0,9113 | 56,99% | 27,65% |
-| 40 | 0,4052 | 0,6377 | 67,76% | 58,54% | 0,9127 | 63,59% | 41,18% |
-| **46 (Best)** | **0,3641** | **0,6405** | **68,99%** | **60,70%** | **0,9141** | **56,73%** | **37,06%** |
-| 61 | 0,3105 | 0,6437 | 69,06% | 59,89% | 0,9160 | 56,73% | 39,41% |
+| 1 | 1,3506 | 1,0662 | 53,08% | 29,45% | 0,7761 | 44,99% | 1,76% |
+| 15 | 0,7907 | 0,7365 | 61,12% | 36,14% | 0,9011 | 22,56% | 5,29% |
+| 30 | 0,6652 | 0,5783 | 68,67% | 56,24% | 0,9234 | 48,15% | 25,29% |
+| 45 | 0,5883 | 0,5564 | 69,75% | 59,37% | 0,9278 | 53,30% | 31,18% |
+| 60 | 0,4850 | 0,5731 | 69,96% | 60,16% | 0,9243 | 54,88% | 34,12% |
+| **74 (Best)** | **0,3339** | **0,5953** | **70,46%** | **61,17%** | **0,9226** | **56,46%** | **36,47%** |
+| 90 | 0,2662 | 0,6305 | 69,91% | 60,93% | 0,9204 | 56,60% | 38,24% |
 
-**Nhận xét:** So sánh trực tiếp 1-đối-1 trên cùng backbone ResNet-34 cho thấy việc bổ sung CBAM + Dual Pooling + Focal Loss cải thiện rõ rệt khả năng phân tách xác suất (**Test AUC tăng +1,20%**) và độ nhạy trên lớp ác tính nguy hiểm nhất **`mel` (+2,57%)**, với mức tăng tham số không đáng kể (+1,44%).
+**Nhận xét:** Nhờ chèn Multi-stage CBAM ở cả 3 tầng `layer2/3/4` kết hợp Dual Pooling và Focal Loss, `ResNet-34 + CBAM` dẫn đầu độ nhạy trên lớp ung thư nguy hiểm nhất **`mel` (50,67% TTA)** và dẫn đầu F1 trên cả hai lớp lớn `mel` (`0,5418`) và `nv` (`0,8348`).
 
 ## 3.3. Thực nghiệm 3: DermDense-CBAM-Dual (Mô hình đề xuất chủ lực)
 
-Mô hình đề xuất **DermDense-CBAM-Dual** (8,14M tham số, Class-Weighted Focal Loss) hoàn tất **65 epochs** trong **114,26 phút**, đạt **Validation Macro F1 = 62,55%** và **Val AUC = 0,9258** tại **Epoch 52**. Trên tập Test độc lập, mô hình đứng đầu toàn diện cả 4 mô hình về **Test Accuracy (69,14%)**, **Test Macro Precision (62,27%)**, **Test Macro Recall (58,72%)**, **Test Macro F1 (60,27%)** và **Test Macro AUC (0,9206)**.
+Mô hình đề xuất **DermDense-CBAM-Dual** (8,14M tham số, Class-Weighted Focal Loss) hoàn tất **90 epochs** trong **167,79 phút**, đạt **Validation Macro F1 cao nhất cả 4 mô hình: 65,11%** tại **Epoch 90** (Val Acc `72,34%`, Val AUC `0,9309`). Trên tập Test độc lập (4.304 ảnh), mô hình đạt **Macro F1 đơn cao nhất: 61,48% (TTA: 62,71%)**, **Macro Recall cao nhất: 59,33% (TTA: 60,36%)**, **Top-3 Accuracy 93,89%**, và dẫn đầu F1 trên **5/8 lớp bệnh**.
 
-**Bảng 3.3.** Các mốc hội tụ huấn luyện của DermDense-CBAM-Dual (`exp03_dermdense_cbam_dual_focal`).
+**Bảng 3.3.** Các mốc hội tụ huấn luyện của DermDense-CBAM-Dual (`exp03_dermdense_cbam_dual_focal` — Version 12, 90 epochs).
 
 | Epoch | Train Loss | Val Loss | Val Acc | Val Macro F1 | Val AUC | Val Recall (`mel`) | Val Recall (`scc`) |
 | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
-| 1 | 1,1168 | 0,9802 | 52,64% | 23,27% | 0,7876 | 45,25% | 0,00% |
-| 5 | 0,8428 | 0,8131 | 58,60% | 35,85% | 0,8491 | 47,76% | 14,71% |
-| 10 | 0,7490 | 0,7007 | 63,84% | 47,51% | 0,8839 | 48,68% | 27,06% |
-| 20 | 0,5957 | 0,6050 | 67,46% | 55,06% | 0,9170 | 61,21% | 26,47% |
-| 30 | 0,4892 | 0,5887 | 68,45% | 59,03% | 0,9202 | 60,69% | 33,53% |
-| 40 | 0,3826 | 0,6055 | 68,79% | 61,25% | 0,9233 | 62,66% | 36,47% |
-| **52 (Best)** | **0,2934** | **0,6146** | **70,78%** | **62,55%** | **0,9258** | **56,99%** | **39,41%** |
-| 65 | 0,2604 | 0,6208 | 71,28% | 62,23% | 0,9273 | 57,78% | 35,29% |
+| 1 | 1,2840 | 0,9842 | 55,51% | 29,89% | 0,7966 | 37,07% | 8,82% |
+| 15 | 0,7964 | 0,7250 | 63,27% | 39,25% | 0,8944 | 39,58% | 8,24% |
+| 30 | 0,6534 | 0,5761 | 69,41% | 57,47% | 0,9232 | 55,67% | 22,94% |
+| 45 | 0,5586 | 0,5294 | 71,56% | 63,24% | 0,9339 | 56,99% | 31,18% |
+| 60 | 0,4489 | 0,5266 | 72,57% | 64,44% | 0,9342 | 57,39% | 35,29% |
+| **90 (Best)** | **0,2085** | **0,5956** | **72,34%** | **65,11%** | **0,9309** | **60,82%** | **42,35%** |
 
 ### 3.3.1. Ma trận nhầm lẫn, ROC-AUC và Classification Report 8 lớp
 
-**Bảng 3.4.** Báo cáo chỉ số y khoa từng lớp trên tập Test của DermDense-CBAM-Dual.
+**Bảng 3.4.** Báo cáo chỉ số y khoa từng lớp trên tập Test (4.304 ảnh, Single-view) của DermDense-CBAM-Dual (Version 12).
 
 | Lớp | Tên đầy đủ | Nguy cơ cao | Support | Precision | Recall (Sensitivity) | Specificity | F1-Score | AUC (OvR) |
 | :--- | :--- | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
-| `akiec` | Actinic Keratoses / Bowen's Disease | Có | 222 | 42,02% | 35,59% | 97,33% | 38,54% | 0,9062 |
-| `bcc` | Basal Cell Carcinoma | Có | 639 | 67,32% | 69,64% | 94,11% | 68,46% | 0,9446 |
-| `bkl` | Benign Keratosis-like Lesions | Không | 376 | 48,48% | 46,81% | 95,24% | 47,63% | 0,8669 |
-| `df` | Dermatofibroma | Không | 103 | 68,54% | 59,22% | 99,33% | 63,54% | 0,9603 |
-| `mel` | Melanoma | **Có** | 742 | 59,63% | 48,38% | 93,18% | 53,42% | 0,8649 |
-| `nv` | Melanocytic Nevi | Không | 1.949 | 79,23% | 87,89% | 80,93% | 83,34% | 0,9229 |
-| `scc` | Squamous Cell Carcinoma *(mở rộng)* | **Có** | 191 | 46,88% | 39,27% | 97,93% | 42,74% | 0,9165 |
-| `vasc` | Vascular Lesions | Không | 82 | **86,08%** | **82,93%** | **99,74%** | **84,47%** | **0,9823** |
+| `akiec` | Actinic Keratoses / Bowen's Disease | Có | 222 | 44,24% | 43,24% | 97,04% | 43,74% | 0,9163 |
+| `bcc` | Basal Cell Carcinoma | Có | 639 | 65,52% | 71,67% | 93,42% | 68,46% | 0,9411 |
+| `bkl` | Benign Keratosis-like Lesions | Không | 376 | 51,91% | 43,35% | 96,16% | 47,25% | 0,8689 |
+| `df` | Dermatofibroma | Không | 103 | 77,38% | 63,11% | 99,55% | 69,52% | 0,9631 |
+| `mel` | Melanoma | **Có** | 742 | 57,87% | 49,06% | 92,56% | 53,10% | 0,8626 |
+| `nv` | Melanocytic Nevi | Không | 1.949 | 79,50% | 87,74% | 81,27% | 83,41% | 0,9215 |
+| `scc` | Squamous Cell Carcinoma *(mở rộng)* | **Có** | 191 | 52,59% | 37,17% | 98,44% | 43,56% | 0,9119 |
+| `vasc` | Vascular Lesions | Không | 82 | **86,67%** | **79,27%** | **99,76%** | **82,80%** | **0,9923** |
 
 ![Hình 3.2. Ma trận nhầm lẫn của DermDense-CBAM-Dual trên tập Test](../outputs/figures/eval/cm_dermdense_cbam_dual.png)
 ![Hình 3.3. Đường cong ROC-AUC 8 lớp (One-vs-Rest) của DermDense-CBAM-Dual](../outputs/figures/eval/roc_dermdense_cbam_dual.png)
 
 **Phân tích sâu theo lớp:**
-- Các lớp có hình thái đặc trưng rõ ràng đạt kết quả rất xuất sắc: **`vasc`** đạt F1 **84,47%**, AUC **0,9823**, Specificity **99,74%**; **`nv`** đạt F1 **83,34%**; **`bcc`** đạt F1 **68,46%**, AUC **0,9446**; **`df`** đạt AUC **0,9603**, Specificity **99,33%**.
-- Trên lớp mở rộng **`scc`**, mô hình đạt **Recall 37,17%** (cao nhất cả 4 mô hình) và **F1 = 0,4329**. Các ca nhầm lẫn chủ yếu xảy ra giữa **`akiec` ↔ `scc`** (vốn nằm trên cùng một trục tiến triển tiền ung thư → ung thư tế bào vảy) và **`mel` ↔ `nv`/`bkl`** (tương đồng sắc tố giai đoạn sớm).
+- Các lớp có hình thái đặc trưng rõ ràng đạt kết quả rất xuất sắc: **`vasc`** đạt AUC **0,9923**, Specificity **99,76%**, F1 **82,80%** (TTA: **87,18%**); **`nv`** đạt F1 **83,41%**; **`df`** đạt AUC **0,9631**, Specificity **99,55%**, F1 **69,52%**; **`bcc`** đạt Recall **71,67%**, AUC **0,9411**.
+- Trên lớp mở rộng **`scc`**, mô hình đạt **Recall 37,17%** (cao nhất cả 4 mô hình) và **F1 = 43,56%**. Các ca nhầm lẫn chủ yếu xảy ra giữa **`akiec` ↔ `scc`** (vốn nằm trên cùng một trục tiến triển tiền ung thư → ung thư tế bào vảy) và **`mel` ↔ `nv`/`bkl`** (tương đồng sắc tố giai đoạn sớm).
 
 ### 3.3.2. Phân tích lỗi (Error Analysis), UMAP sau huấn luyện và Grad-CAM
 
@@ -471,18 +468,17 @@ So sánh bản đồ **UMAP 2D sau huấn luyện (Hình 3.5)** với UMAP đặ
 
 Mô hình `EfficientNet-B0 + Coordinate Attention` (chỉ **5,16M tham số**, file trọng số **20 MB**) đạt **Validation Macro F1 = 63,49%** tại **Epoch 58** (86,50 phút trên P100). Trên tập Test, mô hình đạt **Test Accuracy 69,54%** (TTA: **70,21%**), **Test Macro F1 60,71%** (TTA: **61,44%**), **Test Macro AUC đơn cao nhất (0,9262 / TTA 0,9303)**, **Recall `bcc` cao nhất cả 4 mô hình (75,43%)** và tỷ lệ lỗi tự tin cao `Conf ≥ 0,80` thấp kỷ lục chỉ **1,74%**.
 
-**Bảng 3.5.** Các mốc hội tụ huấn luyện của EfficientNet-B0 + CA (`exp04_efficientnet_b0_ca_focal`).
+**Bảng 3.5.** Các mốc hội tụ huấn luyện của EfficientNet-B0 + CA (`exp04_efficientnet_b0_ca_focal` — Version 12, dừng sớm Epoch 78).
 
 | Epoch | Train Loss | Val Loss | Val Acc | Val Macro F1 | Val AUC | Val Recall (`mel`) | Val Recall (`scc`) |
 | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
-| 1 | 1,1822 | 0,9945 | 55,12% | 21,81% | 0,7874 | 42,08% | 4,71% |
-| 5 | 0,8409 | 0,8230 | 57,89% | 32,08% | 0,8458 | 55,01% | 1,18% |
-| 10 | 0,7415 | 0,7053 | 63,48% | 48,89% | 0,8835 | 52,24% | 31,76% |
-| 20 | 0,6022 | 0,6247 | 67,25% | 56,31% | 0,9105 | 53,69% | 38,24% |
-| 30 | 0,4998 | 0,5896 | 68,47% | 58,94% | 0,9170 | 57,78% | 38,24% |
-| 40 | 0,4099 | 0,6386 | 69,29% | 61,65% | 0,9191 | 59,63% | 47,06% |
-| **54 (Best)** | **0,3148** | **0,6841** | **70,12%** | **62,73%** | **0,9173** | **54,75%** | **38,82%** |
-| 65 | 0,2957 | 0,6792 | 69,61% | 61,58% | 0,9171 | 52,11% | 41,18% |
+| 1 | 1,4250 | 1,1901 | 50,38% | 19,01% | 0,7189 | 32,06% | 0,00% |
+| 15 | 0,8156 | 0,8113 | 58,35% | 29,90% | 0,8832 | 17,68% | 0,00% |
+| 30 | 0,6623 | 0,5904 | 68,47% | 56,52% | 0,9214 | 43,67% | 25,88% |
+| 45 | 0,5623 | 0,5493 | 70,99% | 62,01% | 0,9290 | 50,40% | 33,53% |
+| **58 (Best)** | **0,4657** | **0,5440** | **71,61%** | **63,49%** | **0,9313** | **54,09%** | **38,82%** |
+| 60 | 0,4454 | 0,5461 | 71,49% | 63,17% | 0,9310 | 54,62% | 39,41% |
+| 78 | 0,2397 | 0,6073 | 70,83% | 62,46% | 0,9245 | 58,05% | 39,41% |
 
 ## 3.5. So sánh và nhận xét tổng hợp bốn mô hình (Phiên bản chính thức Version 12 — 4 Kiến trúc Custom, 90 Epochs + EMA + MixUp/CutMix)
 

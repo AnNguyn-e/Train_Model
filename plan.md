@@ -13,7 +13,7 @@
 
 - **Checkpoint ở mọi bước:** Trước khi thực hiện bất kỳ giai đoạn/bước nào hoặc chuyển bước tiếp theo, hệ thống luôn dừng lại hỏi ý kiến và cùng thảo luận với bạn.
 - **Chống Data Leakage tuyệt đối:** **Chia Train / Validation / Test TRƯỚC**, rồi mới áp dụng tăng cường dữ liệu (**chỉ augment tập Train**). Chia theo mã bệnh nhân / `lesion_id` để cùng một người/tổn thương không bao giờ xuất hiện ở cả Train và Test.
-- **So sánh công bằng giữa các mô hình:** Cả 3 mô hình (*Mô hình gốc Baseline — MHCT — Mô hình đề xuất*) dùng chung bộ dữ liệu, cùng file chia Train/Val/Test, cùng số epoch, cùng random seed (tối thiểu 1 lần chạy chuẩn; nếu kịp thời gian chạy lặp 3 seed khác nhau lấy trung bình ± độ lệch chuẩn).
+- **So sánh công bằng giữa 4 mô hình Custom:** Cả 4 kiến trúc (`MobileNetV3-Large + CA`, `ResNet-34 + CBAM`, `DermDense-CBAM-Dual`, `EfficientNet-B0 + CA`) dùng chung bộ dữ liệu `29.016` ảnh sạch, cùng file chia `70/15/15` theo `lesion_id`, cùng `90 epochs` (EMA + MixUp/CutMix + Mix Taper), cùng `pretrained=False` (100% Train from Scratch) và cùng `seed = 42`.
 - **Chỉ số đánh giá chuẩn y khoa:** Báo cáo đầy đủ **Accuracy, Precision, Recall, Macro F1-score, AUC-ROC, Confusion Matrix, Grad-CAM**; đặc biệt chú trọng **Recall của các lớp ung thư nguy hiểm (`mel`, `bcc`, `scc`, `akiec`)**.
 - **Đạo đức, bản quyền & miễn trừ trách nhiệm:** Dữ liệu thu thập phải có nguồn rõ ràng, giấy phép mở hợp pháp (ISIC Archive CC0/CC-BY), đã ẩn danh bệnh nhân. Ghi rõ trong báo cáo và giao diện Demo: *Hệ thống chỉ phục vụ mục đích nghiên cứu/học tập, không thay thế chẩn đoán của bác sĩ chuyên khoa.*
 - **Cập nhật bộ nhớ liên tục:** Mọi quyết định và kết quả được lưu ngay vào [memory.md](./memory.md).
@@ -24,13 +24,13 @@
 
 | Giai đoạn | Tên giai đoạn | Thời gian dự kiến | Mục tiêu chính | Trạng thái |
 | :--- | :--- | :--- | :--- | :--- |
-| **Giai đoạn 0** | Khởi tạo & Chốt phạm vi đề tài | Ngày 1 | Chốt phạm vi 8 lớp, mức A, khởi tạo cấu trúc thư mục & môi trường | Đang thực hiện (Bước 0.2) |
-| **Giai đoạn 1** | Thu thập & Mở rộng dữ liệu | Ngày 1–2 | Lấy HAM10000 + thu thập `scc` & lớp hiếm từ ISIC Archive API / ISIC 2019, lọc trùng | Chưa bắt đầu |
-| **Giai đoạn 2** | EDA, Trực quan hóa, Custom & Tiền xử lý | Ngày 3–4 | EDA, biến ngoại sinh, encode, giảm chiều (PCA/t-SNE/UMAP), chia split theo `lesion_id` trước khi augment | Chưa bắt đầu |
-| **Giai đoạn 3** | Thiết kế Baseline, MHCT & Custom Model | Ngày 5 | Chốt 3 mô hình so sánh công bằng + Focal Loss + khung train chung | Chưa bắt đầu |
-| **Giai đoạn 4** | Huấn luyện & Ablation Study trên Kaggle | Ngày 6–9 | Train Baseline → MHCT → Mô hình đề xuất + Ablation (cùng split/seed/epoch) | Chưa bắt đầu |
-| **Giai đoạn 5** | Đánh giá chuyên sâu & Grad-CAM | Ngày 10–11 | Tính đầy đủ chỉ số y khoa, Error Analysis, Grad-CAM, UMAP sau train | Chưa bắt đầu |
-| **Giai đoạn 6** | Ứng dụng Demo & Báo cáo cuối kỳ | Ngày 12–14 | Làm Demo Streamlit/Gradio + tổng hợp toàn bộ đồ thị, bảng kết quả cho báo cáo | Chưa bắt đầu |
+| **Giai đoạn 0** | Khởi tạo & Chốt phạm vi đề tài | Ngày 1 | Chốt phạm vi 8 lớp, mức A, khởi tạo cấu trúc thư mục & môi trường | ✅ Hoàn thành |
+| **Giai đoạn 1** | Thu thập & Mở rộng dữ liệu | Ngày 1–2 | Lấy HAM10000 + thu thập `scc` & lớp hiếm từ ISIC Archive API / ISIC 2019, lọc trùng `pHash` (29.016 ảnh) | ✅ Hoàn thành |
+| **Giai đoạn 2** | EDA, Trực quan hóa, Custom & Tiền xử lý | Ngày 3–4 | EDA, biến ngoại sinh, encode, giảm chiều (PCA/t-SNE/UMAP), chia split theo `lesion_id` trước khi augment | ✅ Hoàn thành |
+| **Giai đoạn 3** | Thiết kế 4 Kiến trúc Custom | Ngày 5 | Chốt 4 mô hình (`MobileNetV3-Large+CA`, `ResNet-34+CBAM`, `DermDense-CBAM-Dual`, `EfficientNet-B0+CA`) + Focal Loss + khung train chung | ✅ Hoàn thành |
+| **Giai đoạn 4** | Huấn luyện 100% From Scratch trên Kaggle P100 | Ngày 6–9 | Train đồng nhất 4 mô hình Custom (Version 12 — 90 epochs, EMA + MixUp/CutMix + Mix Taper) | ✅ Hoàn thành |
+| **Giai đoạn 5** | Đánh giá chuyên sâu, Deep Benchmark & Grad-CAM | Ngày 10–11 | 4-view TTA, Soft-Voting Ensemble, 4 CM, ROC-AUC, Pairwise, Conf ≥ 0.80, Grad-CAM, UMAP sau train | ✅ Hoàn thành |
+| **Giai đoạn 6** | Ứng dụng Demo Pro & Báo cáo cuối kỳ | Ngày 12–14 | Web Demo Streamlit so sánh song song 4 mô hình + Báo cáo Word (`.docx`) + Slide + GitHub | ✅ Hoàn thành |
 
 ---
 

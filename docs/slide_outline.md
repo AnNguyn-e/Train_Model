@@ -49,11 +49,12 @@
 - Kỹ thuật tối ưu tốc độ trên Kaggle: **Pre-cache `256×256` 1 lần duy nhất** giúp tăng tốc huấn luyện gấp **~20–30 lần**.
 - **Hình chèn:** `outputs/figures/preprocess_before_after_comparison.png`
 
-## Slide 9 — Thiết kế Kiến trúc Custom (Trước vs Sau Custom)
-- So sánh trực diện **ResNet-34 Baseline (Gốc)** vs **3 Kiến trúc Custom**:
-  1. `ResNet-34 + Multi-stage CBAM + Dual Pooling + Custom Head` (21.59M — chỉ tăng +1.44% params).
-  2. **`DermDense-CBAM-Dual` (`DenseNet-121` Custom — 8.14M, nhẹ hơn Baseline 2.6×)**: CBAM + Dual Pooling (`Avg ‖ Max`) + Custom Head (`BN → Dropout → Linear → SiLU → BN → Dropout → Linear`).
-  3. **`EfficientNet-B0 + Coordinate Attention` (5.16M — nhẹ hơn Baseline 4.1×)**: Tối ưu cho Demo ứng dụng.
+## Slide 9 — Thiết kế 4 Kiến trúc Custom
+- So sánh công bằng **4 Kiến trúc Custom (100% Train from Scratch)**:
+  1. **`MobileNetV3-Large + Coordinate Attention` (5.04M — nhẹ nhất)**: Tối ưu tốc độ train (67.8 phút) & triển khai web/mobile.
+  2. **`ResNet-34 + Multi-stage CBAM + Dual Pooling + Custom Head` (21.59M)**: Chèn CBAM sau `layer2/3/4`, chống nhiễu nền & dẫn đầu Recall `mel` (50.67%).
+  3. **`DermDense-CBAM-Dual` (`DenseNet-121` Custom — 8.14M, đề xuất chủ lực)**: CBAM + Dual Pooling (`Avg ‖ Max`) + Custom Head (`BN → Dropout → Linear → SiLU → BN → Dropout → Linear`), dẫn đầu 5/8 lớp bệnh.
+  4. **`EfficientNet-B0 + Coordinate Attention` (5.16M)**: Đạt Macro AUC đơn cao nhất (0.9303) & lỗi tự tin cao chỉ 1.74%.
 - **Hàm Loss:** **Class-Weighted Multi-Class Focal Loss** (trọng số *Effective Number of Samples*) xử lý mất cân bằng lớp và ưu tiên Recall các bệnh ung thư (`mel`, `bcc`, `scc`, `akiec`).
 
 ## Slide 10 — So sánh Công bằng 4 Mô hình (100% Train From Scratch)
@@ -71,9 +72,9 @@
 - So sánh trực quan bản đồ **UMAP Trước khi train (Slide 7)** vs **UMAP Sau khi train (Slide 12)** → các cụm bệnh tách biệt rõ rệt!
 - **Hình chèn:** `outputs/figures/eval/error_analysis_dermdense_cbam_dual.png` & `outputs/figures/eval/umap_post_train_dermdense_cbam_dual.png`
 
-## Slide 13 — Giải thích Mô hình bằng Grad-CAM (Baseline vs Custom)
-- Chứng minh bằng hình ảnh: `ResNet-34 Baseline` dễ bị phân tán sang lông/viền đen, trong khi **Custom Model có CBAM** tập trung chặt vào lõi và ranh giới tổn thương da.
-- **Hình chèn:** `outputs/figures/eval/gradcam_baseline_vs_custom.png`
+## Slide 13 — Giải thích Mô hình bằng Grad-CAM (So sánh 2 Kiến trúc Custom)
+- Chứng minh bằng hình ảnh: Cả **`ResNet-34 + CBAM`** và **`DermDense-CBAM-Dual`** đều tập trung chặt vùng nhiệt đỏ vào lõi và ranh giới tổn thương da, loại bỏ lông và viền tối kính soi da.
+- **Hình chèn:** `outputs/figures/eval/gradcam_models_comparison.png`
 
 ## Slide 14 — Demo Ứng dụng Web (Streamlit) — Kịch bản Demo 2 phút
 - **Bước 1 (20s):** Mở `http://localhost:8501`, giới thiệu khung miễn trừ trách nhiệm y tế & sidebar chọn kiến trúc (`DermDense-CBAM-Dual` / `ResNet-34 + CBAM` / `EfficientNet-B0 + CA`) + tùy chọn tiền xử lý.

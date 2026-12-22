@@ -275,17 +275,11 @@ with tab_bench:
     st.subheader("📊 Bảng So sánh Thực nghiệm Chính thức trên Tập Test (100% Train From Scratch)")
     comp_csv = PROJECT_ROOT / "outputs" / "logs" / "model_comparison.csv"
     if comp_csv.exists():
-        comp_df = pd.read_csv(comp_csv)
-        if "Model" in comp_df.columns:
-            comp_df = comp_df[~comp_df["Model"].astype(str).str.contains("baseline", case=False, na=False)]
-        st.dataframe(comp_df, use_container_width=True, hide_index=True)
+        st.dataframe(pd.read_csv(comp_csv), use_container_width=True, hide_index=True)
     tta_csv = PROJECT_ROOT / "outputs" / "logs" / "tta_and_ensemble_comparison.csv"
     if tta_csv.exists():
         st.subheader("Đánh giá Single-view vs 4-view TTA & Soft-Voting Ensemble")
-        tta_df = pd.read_csv(tta_csv)
-        if "Model" in tta_df.columns:
-            tta_df = tta_df[~tta_df["Model"].astype(str).str.contains("baseline", case=False, na=False)]
-        st.dataframe(tta_df, use_container_width=True, hide_index=True)
+        st.dataframe(pd.read_csv(tta_csv), use_container_width=True, hide_index=True)
     bar_fig = PROJECT_ROOT / "outputs" / "figures" / "eval" / "model_before_after_bar_comparison.png"
     if bar_fig.exists():
         st.image(str(bar_fig), caption="So sánh hiệu năng các kiến trúc Custom (100% Train From Scratch)", use_container_width=True)

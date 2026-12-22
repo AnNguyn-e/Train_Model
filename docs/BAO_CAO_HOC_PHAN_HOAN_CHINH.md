@@ -328,7 +328,7 @@ Toàn bộ bốn mô hình được cài đặt bằng **PyTorch** kết hợp *
 
 **Bảng 2.8.** Tổng hợp chi tiết các thay đổi kiến trúc Trước và Sau khi Custom.
 
-| Khối kiến trúc | Trước Custom (Baseline) | Sau Custom (Đề xuất) | Ý nghĩa trên ảnh da liễu |
+| Khối kiến trúc | Kiến trúc chuẩn mặc định | Sau Custom (Đề xuất) | Ý nghĩa trên ảnh da liễu |
 | :--- | :--- | :--- | :--- |
 | **Attention** | Không có | CBAM (`Channel + Spatial`) / Coordinate Attention (`H & W`) | Tập trung vùng lõi & viền tổn thương, triệt tiêu nhiễu lông, thước đo, viền đen |
 | **Pooling** | Global Average Pooling ($C$) | Dual Pooling: `AvgPool ‖ MaxPool` ($2C$) | Kết hợp nền màu tổng thể (Avg) và đốm sắc tố dị thường cục bộ (Max) |
@@ -383,28 +383,27 @@ Vì cả 4 mô hình đều huấn luyện từ đầu (`warmup_epochs = 0`), t�
 
 Toàn bộ kết quả trong Chương 3 được trích xuất trực tiếp từ phiên thực nghiệm **Version 10** chạy trên **Kaggle GPU NVIDIA Tesla P100** (100% Train from Scratch, 65 epochs, `batch_size = 64`, `seed = 42`, tập Test độc lập gồm **4.334 ảnh**).
 
-## 3.1. Thực nghiệm 1: ResNet-34 Baseline (Mô hình gốc)
+## 3.1. Thực nghiệm 1: MobileNetV3-Large + Coordinate Attention (Mô hình siêu nhẹ)
 
-Mô hình `ResNet-34 Baseline` (21,29M tham số, hàm mất mát Cross-Entropy) hoàn tất đủ **65 epochs** trong **60,94 phút** (~56 giây/epoch). Mô hình đạt **Validation Macro F1 cao nhất là 61,56%** tại **Epoch 50** (Val Acc `69,93%`, Val AUC `0,9114`). Trên tập Test độc lập, mô hình đạt **Test Accuracy 66,87%**, **Test Macro Precision 60,36%**, **Test Macro Recall 55,75%**, **Test Macro F1 57,59%** và **Test Macro AUC 0,9024**.
+Mô hình `MobileNetV3-Large + Coordinate Attention` (**5,04M tham số**, nhẹ nhất trong 4 mô hình, hàm mất mát Class-Weighted Focal Loss) dừng sớm tại **Epoch 88** sau **67,80 phút** (nhanh nhất trên GPU P100). Mô hình đạt **Validation Macro F1 cao nhất là 62,01%** tại **Epoch 68** (Val Acc `70,44%`, Val AUC `0,9221`). Trên tập Test độc lập (4.304 ảnh), mô hình đạt **Test Accuracy 67,36%** (4-view TTA: **68,33%**), **Top-3 Accuracy 93,01%**, **Macro F1 58,09%** (TTA: **59,61%**), **Macro AUC 0,9149** (TTA: **0,9212**) và tỷ lệ lỗi tự tin cao `Conf ≥ 0,80` chỉ **5,18%**.
 
-**Bảng 3.1.** Các mốc hội tụ huấn luyện của ResNet-34 Baseline (`exp01_resnet34_baseline_ce`).
+**Bảng 3.1.** Các mốc hội tụ huấn luyện của MobileNetV3-Large + Coordinate Attention (`exp01_mobilenetv3_large_ca_focal`).
 
 | Epoch | Train Loss | Val Loss | Val Acc | Val Macro F1 | Val AUC | Val Recall (`mel`) | Val Recall (`scc`) |
 | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
-| 1 | 1,4731 | 1,4050 | 53,84% | 26,99% | 0,7935 | 34,70% | 10,00% |
-| 5 | 1,2700 | 1,2919 | 55,64% | 34,73% | 0,8447 | 50,26% | 11,18% |
-| 10 | 1,1641 | 1,1620 | 61,05% | 44,98% | 0,8895 | 58,84% | 15,29% |
-| 20 | 1,0074 | 1,0874 | 65,24% | 54,34% | 0,9112 | 61,48% | 41,76% |
-| 30 | 0,8959 | 1,0645 | 66,22% | 55,61% | 0,9107 | 54,35% | 26,47% |
-| 40 | 0,7800 | 1,0733 | 66,91% | 59,49% | 0,9180 | 67,68% | 47,65% |
-| **50 (Best)** | **0,6922** | **1,0605** | **69,93%** | **61,56%** | **0,9114** | **57,26%** | **37,06%** |
-| 65 | 0,6370 | 1,0798 | 70,00% | 61,42% | 0,9084 | 57,12% | 39,41% |
+| 1 | 1,4717 | 1,2073 | 47,36% | 18,31% | 0,6870 | 38,65% | 0,00% |
+| 15 | 0,8226 | 0,8475 | 56,29% | 26,98% | 0,8736 | 11,08% | 0,59% |
+| 25 | 0,7308 | 0,6391 | 65,56% | 51,03% | 0,9127 | 32,32% | 20,59% |
+| 40 | 0,6032 | 0,5741 | 69,52% | 59,00% | 0,9239 | 44,06% | 30,59% |
+| 57 | 0,4913 | 0,5620 | 70,44% | 61,59% | 0,9256 | 49,47% | 37,65% |
+| **68 (Best)** | **0,3713** | **0,5740** | **70,44%** | **62,01%** | **0,9221** | **51,85%** | **37,65%** |
+| 88 | 0,2016 | 0,7187 | 69,09% | 60,79% | 0,9108 | 54,62% | 39,41% |
 
-**Nhận xét:** ResNet-34 Baseline có tốc độ hội tụ ổn định, tuy nhiên do dùng Cross-Entropy không trọng số nên độ nhạy trên lớp ung thư mở rộng **`scc`** trên tập Test chỉ đạt **31,94%** và Macro Recall bị kéo xuống **55,75%**.
+**Nhận xét:** `MobileNetV3-Large + CA` hội tụ rất nhanh với kích thước gọn nhẹ nhất (~19,6 MB), phù hợp triển khai di động/web thời gian thực và vẫn giữ hiệu chuẩn an toàn cao (`Conf ≥ 0,80` chỉ sai 5,18%).
 
 ## 3.2. Thực nghiệm 2: ResNet-34 + CBAM + Dual Pooling (Tùy biến 1-đối-1)
 
-Mô hình `ResNet-34 + CBAM + DualPool` (21,59M tham số, Class-Weighted Focal Loss) dừng sớm tại **Epoch 61** sau **58,99 phút** nhờ cơ chế Early Stopping (`patience = 15`), đạt đỉnh Validation Macro F1 là **60,70%** tại **Epoch 46**. Trên tập Test, mô hình đạt **Test Accuracy 67,01%** (+0,14% so với Baseline), **Test Macro AUC 0,9144 (+1,20% so với Baseline)** và đặc biệt đạt **Recall ung thư hắc tố `mel` cao nhất trong cả bốn mô hình: 49,87% (+2,57% so với Baseline)**.
+Mô hình `ResNet-34 + CBAM + DualPool` (21,59M tham số, Class-Weighted Focal Loss) đạt đỉnh Validation Macro F1 tại **Epoch 74** (Version 12, 88,89 phút trên P100). Trên tập Test, mô hình đạt **Test Accuracy 69,14%** (TTA: **69,49%**), **Test Macro AUC 0,9204** (TTA: **0,9249**) và đặc biệt đạt **Recall ung thư hắc tố `mel` cao nhất trong cả bốn mô hình: 50,13% (TTA: 50,67%)**.
 
 **Bảng 3.2.** Các mốc hội tụ huấn luyện của ResNet-34 + CBAM + DualPool (`exp02_resnet34_cbam_dual_focal`).
 
@@ -458,7 +457,7 @@ Mô hình đề xuất **DermDense-CBAM-Dual** (8,14M tham số, Class-Weighted 
 
 **Phân tích sâu theo lớp:**
 - Các lớp có hình thái đặc trưng rõ ràng đạt kết quả rất xuất sắc: **`vasc`** đạt F1 **84,47%**, AUC **0,9823**, Specificity **99,74%**; **`nv`** đạt F1 **83,34%**; **`bcc`** đạt F1 **68,46%**, AUC **0,9446**; **`df`** đạt AUC **0,9603**, Specificity **99,33%**.
-- Trên lớp mở rộng **`scc`**, mô hình đạt **AUC 0,9165** và **Recall 39,27% (+7,33% so với Baseline)**. Các ca nhầm lẫn chủ yếu xảy ra giữa **`akiec` ↔ `scc`** (vốn nằm trên cùng một trục tiến triển tiền ung thư → ung thư tế bào vảy) và **`mel` ↔ `nv`/`bkl`** (tương đồng sắc tố giai đoạn sớm).
+- Trên lớp mở rộng **`scc`**, mô hình đạt **Recall 37,17%** (cao nhất cả 4 mô hình) và **F1 = 0,4329**. Các ca nhầm lẫn chủ yếu xảy ra giữa **`akiec` ↔ `scc`** (vốn nằm trên cùng một trục tiến triển tiền ung thư → ung thư tế bào vảy) và **`mel` ↔ `nv`/`bkl`** (tương đồng sắc tố giai đoạn sớm).
 
 ### 3.3.2. Phân tích lỗi (Error Analysis), UMAP sau huấn luyện và Grad-CAM
 
@@ -466,11 +465,11 @@ Mô hình đề xuất **DermDense-CBAM-Dual** (8,14M tham số, Class-Weighted 
 ![Hình 3.5. Bản đồ UMAP 2D không gian đặc trưng học được sau huấn luyện](../outputs/figures/eval/umap_post_train_dermdense_cbam_dual.png)
 ![Hình 3.6. So sánh trực quan Grad-CAM: Ảnh gốc | ResNet-34 + CBAM | DermDense-CBAM-Dual](../outputs/figures/eval/gradcam_models_comparison.png)
 
-So sánh bản đồ **UMAP 2D sau huấn luyện (Hình 3.5)** với UMAP đặc trưng thô trước huấn luyện (Hình 2.8) cho thấy các cụm bệnh đã tách biệt rõ rệt hơn rất nhiều. Đặc biệt, đối chiếu **Grad-CAM (Hình 3.6)** chứng minh `DermDense-CBAM-Dual` tập trung vùng nhiệt đỏ chặt vào trung tâm và ranh giới tổn thương da, giảm hẳn hiện tượng phân tán ra vùng nền/lông/viền tối như ở `ResNet-34 Baseline`.
+So sánh bản đồ **UMAP 2D sau huấn luyện (Hình 3.5)** với UMAP đặc trưng thô trước huấn luyện (Hình 2.8) cho thấy các cụm bệnh đã tách biệt rõ rệt hơn rất nhiều. Đặc biệt, đối chiếu **Grad-CAM (Hình 3.6)** giữa `ResNet-34 + CBAM` và `DermDense-CBAM-Dual` chứng minh cả hai kiến trúc tùy biến đều tập trung vùng nhiệt đỏ chặt vào trung tâm và ranh giới tổn thương da, loại bỏ tốt nhiễu nền/lông/viền tối.
 
 ## 3.4. Thực nghiệm 4: EfficientNet-B0 + Coordinate Attention (Mô hình hạng nhẹ)
 
-Mô hình `EfficientNet-B0 + Coordinate Attention` (chỉ **5,16M tham số**, file trọng số **20 MB**) hoàn tất **65 epochs** trong **67,98 phút**, đạt **Validation Macro F1 cao nhất trong cả 4 mô hình (62,73%)** tại **Epoch 54**. Trên tập Test, mô hình đạt **Test Accuracy 67,98% (+1,11% vs Baseline)**, **Test Macro F1 59,07% (+1,48% vs Baseline)**, **Test Macro AUC 0,9108**, và **Recall `bcc` cao nhất cả 4 mô hình (72,77%, +7,20% vs Baseline)**.
+Mô hình `EfficientNet-B0 + Coordinate Attention` (chỉ **5,16M tham số**, file trọng số **20 MB**) đạt **Validation Macro F1 = 63,49%** tại **Epoch 58** (86,50 phút trên P100). Trên tập Test, mô hình đạt **Test Accuracy 69,54%** (TTA: **70,21%**), **Test Macro F1 60,71%** (TTA: **61,44%**), **Test Macro AUC đơn cao nhất (0,9262 / TTA 0,9303)**, **Recall `bcc` cao nhất cả 4 mô hình (75,43%)** và tỷ lệ lỗi tự tin cao `Conf ≥ 0,80` thấp kỷ lục chỉ **1,74%**.
 
 **Bảng 3.5.** Các mốc hội tụ huấn luyện của EfficientNet-B0 + CA (`exp04_efficientnet_b0_ca_focal`).
 
